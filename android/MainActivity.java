@@ -1,62 +1,46 @@
 package io.github.ivotabako.later;
 
 import android.app.Activity;
-import android.content.*;
-import android.net.Uri;
 import android.os.Bundle;
-import android.webkit.*;
-import android.widget.Toast;
-import java.io.IOException;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
 
 public final class MainActivity extends Activity {
-    private static final String HOME = "https://appassets.androidplatform.net/index.html";
-
-    @Override public void onCreate(Bundle state) {
+    @Override
+    public void onCreate(Bundle state) {
         super.onCreate(state);
-        WebView view = new WebView(this);
-        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-        frame.addView(view);
-        frame.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
-            public android.view.WindowInsets onApplyWindowInsets(android.view.View v, android.view.WindowInsets insets) {
-            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                         insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-                return insets;
-            }
-        });
-        WebSettings settings = view.getSettings();
+
+        WebView browser = new WebView(this);
+        WebSettings settings = browser.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
-        view.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
-                Uri uri = req.getUrl();
-                if (HOME.equals(uri.toString())) {
-                    try {
-                        return new WebResourceResponse("text/html", "UTF-8", getAssets().open("index.html"));
-                    } catch (IOException missing) {
-                        return new WebResourceResponse("text/plain", "UTF-8", null);
-                    }
-                }
-                if (!req.isForMainFrame() && "https".equals(uri.getScheme())
-                        && "i.ytimg.com".equals(uri.getHost())) return null;
-                return new WebResourceResponse("text/plain", "UTF-8", null);
-            }
+        browser.setWebViewClient(new LocalContentClient(this));
 
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
-                Uri uri = req.getUrl();
-                if (HOME.equals(uri.toString())) return false;
-                if (req.isForMainFrame() && "https".equals(uri.getScheme()) && "youtu.be".equals(uri.getHost())) {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                    } catch (ActivityNotFoundException e) {
-                        Toast.makeText(MainActivity.this, "Install YouTube or a browser to play videos.", Toast.LENGTH_LONG).show();
-                    }
-                }
-                return true;
-            }
-        });
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(browser);
+        frame.setOnApplyWindowInsetsListener(new SystemBarPadding());
         setContentView(frame);
-        view.loadUrl(HOME);
+        browser.loadUrl(LocalContentClient.HOME);
+    }
+
+    // Android 15 draws edge to edge. Apply padding outside the WebView so
+    // fixed controls remain above the navigation bar on older devices too.
+    private static final class SystemBarPadding implements View.OnApplyWindowInsetsListener {
+        @Override
+        @SuppressWarnings("deprecation") // Compatible with API 26 through 35.
+        public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
+            view.setPadding(
+                insets.getSystemWindowInsetLeft(),
+                insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(),
+                insets.getSystemWindowInsetBottom()
+            );
+            return insets;
+        }
     }
 }

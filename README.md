@@ -1,13 +1,73 @@
 # Later
 
-[Open the web app](https://ivotabako.github.io/watch-later/) or [download the signed Android APK](https://ivotabako.github.io/watch-later/Later.apk).
+[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.1](https://ivotabako.github.io/watch-later/Later.apk)
 
-Android 8+ with an updated Android System WebView. The APK bundles its own copy of the interface. Each installation and browser stores a separate local queue. Clearing site or app data removes that queue. Only thumbnails and playback need YouTube.
+Later is a temporary YouTube queue. Paste a link, press Enter, and click its
+thumbnail to watch. The browser and Android app each own their queue. Clearing
+site or app data removes that copy. The APK includes the UI and works without
+GitHub Pages. Thumbnail requests go to YouTube and playback opens externally.
 
-## Android 1.0
+## Run locally
 
-APK SHA-256: efc353470805a0fb3f3e7dee9700e45cf632fa20fabc233dcf5b464350e73f0d
+Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root.
+Open [localhost](http://127.0.0.1:8000/). Use HTTP because browsers restrict
+ES module imports from file URLs. No bundler or runtime dependencies are needed.
 
-Signing certificate SHA-256: 384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64
+## Where to make changes
 
-To rebuild, install Android SDK platform 35, build tools 35.0.0, JDK 17 and Python 3. Set ANDROID_HOME, KEYSTORE (private key store path outside this repository) and KS_PASS via your secret manager. Run `bash android/build.sh`. For updates increment versionCode, use the same signing key and refresh the checksum. Never commit signing secrets.
+| File | Responsibility |
+| --- | --- |
+| [index.html](index.html) | Page structure, dialog, and the template for a video card |
+| [src/styles.css](src/styles.css) | Palette, component styles, responsive layout |
+| [src/video.js](src/video.js) | Supported link formats, validation, canonical playback and thumbnail URLs |
+| [src/queue.js](src/queue.js) | Storage format and immutable queue operations |
+| [src/app.js](src/app.js) | DOM events, rendering, persistence ordering, undo and tab synchronization |
+| [android/MainActivity.java](android/MainActivity.java) | WebView settings and system bar layout |
+| [android/LocalContentClient.java](android/LocalContentClient.java) | Local asset routing, allowed network requests and external playback |
+
+### Compatibility decisions
+
+- The key `later.youtube.v1` contains a JSON array, newest first. Each item
+  looks like `{"id":"abcdefghijk","t":"1m30s"}`. An empty timestamp starts
+  playback at the beginning. A video ID can appear only once.
+- A change creates a new array. The controller persists it before updating the
+  screen. Undo restores the previous array. A storage event from another tab
+  invalidates pending undo and clear actions.
+- Keep the Android package name, signing key and WebView origin stable to
+  preserve existing installations and queues. The origin is a local routing
+  address. All scripts and styles come from the APK. New assets outside the
+  flat src directory need corresponding build and routing changes.
+
+## Checks
+
+Run `npm test` with Node.js 20+ for the dependency-free unit tests.
+For browser tests, use Python 3.10+ in a virtual environment and run:
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium
+npm run test:browser
+```
+
+The browser checks compare the served files with the packaged assets, so
+rebuild the APK first after UI changes. They simulate the WebView origin in
+Chromium. On an Android device also check an upgrade with saved videos, an
+offline restart, keyboard layout, and launching YouTube.
+
+## Android release
+
+Use an updated WebView on Android 8+. Building requires Bash, zip, JDK 17,
+SDK platform 35 and Android build tools 35.0.0. Set ANDROID_HOME and KEYSTORE
+to the SDK directory and a keystore outside this repository. Supply KS_PASS
+through the environment. Never commit signing material.
+
+1. Increment versionCode and versionName in android/AndroidManifest.xml.
+2. Run `bash android/build.sh`. It verifies the signature before replacing Later.apk.
+3. Run both test suites, compare the signer with the previous release, and
+   update the checksum below using `sha256sum Later.apk`.
+4. Publish the source and APK together on main. Existing Android installations
+   need a manual install of the new APK to receive changes.
+
+APK SHA-256: `7d999de83bd1beeccc2ade6f4204549b9c2e4a74f73eaed6481e70cd35047d36`
+
+Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`

@@ -1,0 +1,71 @@
+"""Exercise both distributions without contacting YouTube or GitHub."""
+
+import os
+from pathlib import Path
+from zipfile import ZipFile
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_ORIGIN = "https://appassets.androidplatform.net"
+WEB_ORIGIN = "https://example.test"
+VIDEO_ID = "abcdefghijk"
+
+
+def exercise(browser, android):
+    origin = APP_ORIGIN if android else WEB_ORIGIN
+    context = browser.new_context(viewport={"width": 360 if android else 1100, "height": 800})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(4000)
+
+    def serve(route):
+        url = route.request.url
+        if not url.startswith(origin + "/"):
+            return route.abort()
+        path = url[len(origin) + 1:]
+        source = (ROOT / path).read_bytes()
+        if android:
+            with ZipFile(ROOT / "Later.apk") as apk:
+                assert apk.read("assets/" + path) == source
+        mime = {".js": "text/javascript", ".html": "text/html", ".css": "text/css"}
+        route.fulfill(body=source, content_type=mime[Path(path).suffix])
+
+    page.route("**/*", serve)
+    page.goto(origin + "/index.html")
+    expect(page.locator(".download")).to_have_count(0 if android else 1)
+    field = page.locator("#video-link")
+    field.fill("youtu.be/" + VIDEO_ID + "?t=30")
+    field.press("Enter")
+    expect(page.locator("#count")).to_have_text("1")
+    page.reload()
+    link = page.locator(".address")
+    expect(link).to_have_attribute("href", "https://youtu.be/" + VIDEO_ID + "?t=30")
+    assert link.get_attribute("target") == (None if android else "_blank")
+    assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+
+    field.fill("youtube.com/shorts/" + VIDEO_ID)
+    field.press("Enter")
+    expect(page.locator("#notice")).to_have_text("Already in your queue")
+    page.locator(".video-card button").click()
+    page.get_by_text("Undo").click()
+    page.locator("#clearAll").click()
+    page.locator("#cancel").click()
+    expect(link).to_be_visible()
+    page.locator("#clearAll").click()
+    page.locator("#confirmClear").click()
+    page.reload()
+    expect(page.locator("#count")).to_have_text("0")
+    assert page.evaluate("localStorage.getItem('later.youtube.v1')") == "[]"
+    assert not errors, errors
+    context.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        exercise(browser, android=False)
+        exercise(browser, android=True)
+        browser.close()
+        print("Web and packaged Android UI checks passed")

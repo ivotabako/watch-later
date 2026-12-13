@@ -1,0 +1,9 @@
+{
+  "name": "later",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "test:browser": "python3 tests/browser.py"
+  }
+}

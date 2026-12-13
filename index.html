@@ -1,87 +1,173 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Later — YouTube watchlist</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#20211e;font:16px Arial,sans-serif}main,header{width:min(920px,91%);margin:auto}header,.row,form,label,button,.tools{display:flex;align-items:center;gap:10px}header,.row{justify-content:space-between}header{padding:27px 0;border-bottom:1px solid #deded6}strong{font-size:27px;letter-spacing:-1.6px;display:flex;align-items:center;gap:10px}strong i{background:#ffcf42;border:2px solid;border-radius:10px;display:grid;place-items:center;width:37px;height:34px;transform:rotate(-7deg);box-shadow:2px 2px}i:after{content:'';border:8px solid transparent;border-left:12px solid;margin-left:10px}small,.tools,p{color:#696a62;font-size:14px}small{display:flex;align-items:center;gap:7px}svg{vertical-align:middle}h1{font-size:clamp(38px,6vw,58px);letter-spacing:-.06em;margin:60px 0 25px}form{background:white;border:1px solid #d6d5cb;box-shadow:0 3px 8px #30290009;border-radius:18px;padding:9px}label{flex:1;padding-left:12px;min-width:0;color:#74756c}input,button{font:inherit;color:inherit;border:0;background:none}input{width:100%;outline:none;color:#20211e}form:focus-within{outline:2px solid #ba8c00}button{cursor:pointer;justify-content:center;padding:11px;border-radius:10px;font-weight:600;white-space:nowrap}button:hover{background:#0000000c}.primary{padding:16px 24px;background:#ffcf42}.primary:hover{background:#f6bf1f}.row{margin:43px 0 18px}h2{font-size:21px;letter-spacing:-.6px;margin:0}b{background:#eae9e2;font-size:14px;padding:4px 9px;border-radius:20px;margin-left:5px;vertical-align:2px}button:disabled{opacity:.55;cursor:default}.empty{text-align:center;background:#f3f2eb;border-radius:22px;padding:46px 12px 54px}.art{width:205px}h3{font-size:22px;letter-spacing:-.7px;margin:15px 0 8px}p{margin:0;line-height:1.55}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:22px;margin-bottom:50px}article{background:white;border:1px solid #deded6;border-radius:16px;overflow:hidden}a{display:block;color:inherit;text-decoration:none}a:hover{text-decoration:underline}img{width:100%;display:block;aspect-ratio:16/9;background:#eeeae0;object-fit:cover}article div{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px 15px}article button:hover{color:#b32718}dialog{border:none;border-radius:18px;padding:26px;margin:auto;width:min(380px,92%)}dialog::backdrop{background:#13150366}dialog div{display:flex;justify-content:end;margin-top:22px}dialog p{margin-top:10px}#msg{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#21221e;color:white;border-radius:14px;padding:10px 18px;width:max-content;max-width:94%;display:flex;align-items:center;min-height:50px}#msg:empty{display:none}#msg button{color:#ffcf42}[hidden]{display:none!important}
-@media(max-width:550px){form{flex-wrap:wrap}label{flex-basis:100%;height:44px}form button{width:100%}h1{margin-top:36px}.row{margin-top:25px}small{font-size:12px}.empty{padding:30px 12px}.art{width:168px}}
-header small{margin-left:auto}.download{display:flex;align-items:center;gap:6px;border:1px solid #cccac0;padding:10px 13px;border-radius:12px;font-size:14px;font-weight:bold;margin-left:12px}.download:hover{background:#ffcf42;text-decoration:none}
-@media(max-width:600px){header{flex-wrap:wrap;padding:16px 0}header small{order:3;flex-basis:100%}}
-</style>
-<header><strong><i></i>Later</strong><small><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M12 17v4m-5 0h10"/></svg>Saved in this browser</small><!-- android-download -->
-<a class="download" href="./Later.apk" download="Later.apk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Android APK</a><!-- /android-download --></header>
-<main><h1>Watch later</h1>
-<form><label><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14l4-4m-5 0 5-5a4 4 0 0 1 6 6l-4 4m-1-1-5 5a4 4 0 0 1-6-6l4-4"/></svg><input aria-label="YouTube video link" placeholder="Paste a YouTube link" inputmode="url" autocomplete="off"></label><button class="primary"><span style="font-size:21px;line-height:16px">+</span> Add video</button></form>
-<div class="row"><h2>Your queue <b>0</b></h2><div class="tools"><button id="clearAll" disabled><svg width="17" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>Clear all</button></div></div>
-<section class="empty">
-<svg class="art" viewBox="0 0 220 145" aria-hidden="true">
-<ellipse cx="109" cy="130" rx="91" ry="7" fill="#deddd3"/>
-<g stroke="#23241f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-<g transform="rotate(-9 115 83)"><rect x="57" y="45" width="123" height="85" rx="14" fill="#23241f"/><rect x="52" y="39" width="123" height="85" rx="14" fill="#ffcf42"/><path d="M101 61v40l34-20z" fill="#fffdf5"/></g>
-<path fill="#fffdf5" d="M39 110Q37 95 43 75L59 86Q69 82 78 85L91 74Q97 92 94 105Q112 95 130 102Q150 105 145 121Q171 121 175 108C180 95 194 104 186 117Q179 133 146 132H61Q37 132 39 110Z"/>
-<path fill="none" d="M51 104q4 5 8 0m14 0q4 5 8 0m-17 5 2 2 2-2m-21 2-14-2m14 7-13 3m51-8 14-3m-14 8 13 3m-41 13q2-12 13-6 10-6 13 6m62-11-3 6M28 52v14m-7-7h14m158 4v10m-5-5h10M41 34l-7-9"/>
-<path d="M77 23h10L77 34h10M97 7h14L97 22h14" fill="none"/></g></svg>
-<h3>Your queue is empty</h3><p>Paste a YouTube link above to save your first video.</p></section>
-<div id="grid"></div><!-- android-download -->
-<footer style="text-align:center;margin:24px auto 36px"><a href="./Later.apk" download="Later.apk" style="font-weight:bold;margin-bottom:8px">Download Later for Android ↓</a><p>Android 8+ · Standalone APK · Starts with a separate queue.<br>Save links offline. Thumbnails and playback need internet.</p></footer>
-<!-- /android-download --></main>
-<dialog><h2>Clear your queue?</h2><p>All saved videos will be removed from this browser.</p><div><button id="cancel">Cancel</button><button class="primary" id="confirmClear">Clear all</button></div></dialog>
-<div id="msg" role="status"></div>
-<script>
-const $=s=>document.querySelector(s),field=$('input'),key='later.youtube.v1',modal=$('dialog')
-let items=[],timer
-function notice(message,undo){
- clearTimeout(timer);$('#msg').textContent=message
- if(undo){const btn=document.createElement('button');btn.textContent='Undo';btn.onclick=undo;$('#msg').append(btn)}
- timer=setTimeout(()=>$('#msg').replaceChildren(),6500)
-}
-function parse(raw){
- try{
- const u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw)
- const host=u.hostname.replace(/^www\./,''),[,path,part]=u.pathname.split('/')
- let id
- if(host==='youtu.be')id=path
- else if(['youtube.com','m.youtube.com','music.youtube.com'].includes(host))
- id=path==='watch'?u.searchParams.get('v'):['live','shorts','embed'].includes(path)?part:null
- if(!id||!/^[-\w]{11}$/.test(id))return
- const t=u.searchParams.get('t')||u.searchParams.get('start')||''
- return {id,t:/^[0-9hms]{1,20}$/.test(t)?t:''}
- }catch{}
-}
-function load(){
- try{const data=JSON.parse(localStorage.getItem(key)||'[]')
- if(!Array.isArray(data)||!data.every(x=>typeof x.id==='string'&&/^[-\w]{11}$/.test(x.id)&&/^[0-9hms]{0,20}$/.test(x.t)))throw Error()
- items=data;render()
- }catch{notice('Cannot read this queue. Check browser storage.');$('form button').disabled=true}
-}
-function save(next,message,undo=false){
- const old=items
- try{localStorage.setItem(key,JSON.stringify(next))}catch{notice('Could not save. Check browser storage.');return}
- items=next;render();notice(message,undo?()=>save(old,'Queue restored'):null);return true
-}
-function render(){
- $('b').textContent=items.length;$('.empty').hidden=!!items.length;$('#clearAll').disabled=!items.length
- $('#grid').replaceChildren(...items.map(({id,t})=>{
- const card=document.createElement('article')
- card.innerHTML='<a target="_blank" rel="noopener noreferrer"><img alt="Watch on YouTube" loading="lazy" referrerpolicy="no-referrer"></a><div><a target="_blank" rel="noopener noreferrer"></a><button>'+$('#clearAll svg').outerHTML+'</button></div>'
- const url='https://youtu.be/'+id+(t?'?t='+t:'')
- card.querySelectorAll('a').forEach(a=>a.href=url)
- card.querySelector('div a').textContent=url.slice(8)
- card.querySelector('img').src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'
- const del=card.querySelector('button');del.title='Remove '+id;del.setAttribute('aria-label',del.title)
- del.onclick=()=>save(items.filter(x=>x.id!==id),'Video removed',true)
- return card
- }))
-}
-$('form').onsubmit=e=>{
- e.preventDefault();const video=parse(field.value.trim())
- if(!video){notice('Enter a valid YouTube video link.');field.select();return}
- if(items.some(x=>x.id===video.id)){notice('Already in your queue');field.select();return}
- if(save([video,...items],'Video saved'))field.value=''
-}
-document.addEventListener('paste',e=>{if(e.target!==field&&!modal.open){field.value=e.clipboardData.getData('text');field.focus();e.preventDefault()}})
-$('#clearAll').onclick=()=>modal.showModal()
-$('#cancel').onclick=()=>modal.close()
-$('#confirmClear').onclick=()=>{modal.close();save([],'Queue cleared',true)}
-window.onstorage=e=>{if(!e.key||e.key===key){modal.close();$('#msg').replaceChildren();load()}}
-load()
-</script></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Later — YouTube watchlist</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>
+        <i></i>
+        Later
+      </strong>
+      <small>
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <rect x="2" y="3" width="20" height="14" rx="3" />
+          <path d="M12 17v4m-5 0h10" />
+        </svg>
+        <span>
+          Saved in this
+          <span class="storage-location">browser</span>
+        </span>
+      </small>
+      <a class="download" data-web-only href="./Later.apk" download="Later.apk">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+        </svg>
+        Android APK
+      </a>
+    </header>
+    <main>
+      <h1>Watch later</h1>
+      <form id="add-video">
+        <label>
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M10 14l4-4m-5 0 5-5a4 4 0 0 1 6 6l-4 4m-1-1-5 5a4 4 0 0 1-6-6l4-4" />
+          </svg>
+          <input
+            id="video-link"
+            aria-label="YouTube video link"
+            placeholder="Paste a YouTube link"
+            inputmode="url"
+            autocomplete="off"
+          />
+        </label>
+        <button class="primary">
+          <span class="plus">+</span>
+          Add video
+        </button>
+      </form>
+      <div class="row">
+        <h2>
+          Your queue
+          <b id="count">0</b>
+        </h2>
+        <div class="tools">
+          <button id="clearAll" disabled>
+            <svg
+              width="17"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
+              <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+            </svg>
+            Clear all
+          </button>
+        </div>
+      </div>
+      <section class="empty">
+        <svg class="art" viewBox="0 0 220 145" aria-hidden="true">
+          <ellipse cx="109" cy="130" rx="91" ry="7" fill="#deddd3" />
+          <g
+            stroke="#23241f"
+            stroke-width="3"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <g transform="rotate(-9 115 83)">
+              <rect x="57" y="45" width="123" height="85" rx="14" fill="#23241f" />
+              <rect x="52" y="39" width="123" height="85" rx="14" fill="#ffcf42" />
+              <path d="M101 61v40l34-20z" fill="#fffdf5" />
+            </g>
+            <path
+              fill="#fffdf5"
+              d="M39 110Q37 95 43 75L59 86Q69 82 78 85L91 74Q97 92 94 105Q112 95 130 102Q150 105 145 121Q171 121 175 108C180 95 194 104 186 117Q179 133 146 132H61Q37 132 39 110Z"
+            />
+            <path
+              fill="none"
+              d="M51 104q4 5 8 0m14 0q4 5 8 0m-17 5 2 2 2-2m-21 2-14-2m14 7-13 3m51-8 14-3m-14 8 13 3m-41 13q2-12 13-6 10-6 13 6m62-11-3 6M28 52v14m-7-7h14m158 4v10m-5-5h10M41 34l-7-9"
+            />
+            <path d="M77 23h10L77 34h10M97 7h14L97 22h14" fill="none" />
+          </g>
+        </svg>
+        <h3>Your queue is empty</h3>
+        <p>Paste a YouTube link above to save your first video.</p>
+      </section>
+      <div id="videos"></div>
+      <footer data-web-only>
+        <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
+        <p>
+          Android 8+ · Standalone APK · Starts with a separate queue.
+          <br />
+          Save links offline. Thumbnails and playback need internet.
+        </p>
+      </footer>
+    </main>
+    <dialog>
+      <h2>Clear your queue?</h2>
+      <p>
+        All saved videos will be removed from this
+        <span class="storage-location">browser.</span>
+      </p>
+      <div>
+        <button id="cancel">Cancel</button>
+        <button class="primary" id="confirmClear">Clear all</button>
+      </div>
+    </dialog>
+    <div id="notice" role="status"></div>
+    <template id="video-card">
+      <article class="video-card">
+        <a class="preview" rel="noopener noreferrer">
+          <img alt="Watch on YouTube" loading="lazy" referrerpolicy="no-referrer" />
+        </a>
+        <div>
+          <a class="address" rel="noopener noreferrer"></a>
+          <button type="button">
+            <svg
+              width="17"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
+              <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+            </svg>
+          </button>
+        </div>
+      </article>
+    </template>
+  </body>
+</html>

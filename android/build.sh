@@ -1,28 +1,36 @@
-#!/bin/bash
-# Run from repository root with Android SDK 35, JDK 17+ and Python 3.
-set -eu
-B=${BUILD_TOOLS:-"$ANDROID_HOME/build-tools/35.0.0"}
-J=${ANDROID_JAR:-"$ANDROID_HOME/platforms/android-35/android.jar"}
-D=$(mktemp -d)
-trap 'rm -rf "$D"' EXIT
-mkdir "$D/assets" "$D/classes"
-python3 - "$D/assets/index.html" <<'PY'
-import re,sys,pathlib
-html=pathlib.Path('index.html').read_text()
-html=re.sub('<!-- android-download -->.*?<!-- /android-download -->','',html,flags=re.S)
-html=html.replace('Saved in this browser','Saved on this device').replace('from this browser','from this device').replace('target="_blank"','')
-assert 'Later.apk' not in html
-pathlib.Path(sys.argv[1]).write_text(html)
-PY
-"$B/aapt2" compile --dir android/res -o "$D/res.zip"
-"$B/aapt2" link -I "$J" --manifest android/AndroidManifest.xml -A "$D/assets" -o "$D/app.apk" "$D/res.zip"
-${JAVAC:-javac} -source 8 -target 8 -bootclasspath "$J" -d "$D/classes" android/MainActivity.java
-"$B/d8" --min-api 26 --lib "$J" --output "$D" "$D"/classes/io/github/ivotabako/later/*.class
-python3 - "$D" <<'PY'
-import sys,zipfile
-with zipfile.ZipFile(sys.argv[1]+'/app.apk','a') as z:
-    z.write(sys.argv[1]+'/classes.dex','classes.dex',compress_type=zipfile.ZIP_DEFLATED)
-PY
-"$B/zipalign" -f 4 "$D/app.apk" "$D/aligned.apk"
-"$B/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KS_PASS --out Later.apk "$D/aligned.apk"
-"$B/apksigner" verify --verbose --print-certs Later.apk
+#!/usr/bin/env bash
+# Build from the repository root. See README.md for SDK and signing setup.
+set -euo pipefail
+
+: "${KEYSTORE:?Set KEYSTORE to the path of your signing keystore}"
+: "${KS_PASS:?Supply KS_PASS through the environment}"
+tools=${BUILD_TOOLS:-"$ANDROID_HOME/build-tools/35.0.0"}
+platform=${ANDROID_JAR:-"$ANDROID_HOME/platforms/android-35/android.jar"}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Bundle exactly the same files that GitHub Pages serves.
+mkdir -p "$work/assets/src" "$work/classes"
+cp index.html "$work/assets/"
+cp src/*.js src/*.css "$work/assets/src/"
+"$tools/aapt2" compile --dir android/res -o "$work/resources.zip"
+"$tools/aapt2" link -I "$platform" --manifest android/AndroidManifest.xml \
+    -A "$work/assets" -o "$work/app.apk" "$work/resources.zip"
+
+# Compile the native shell and translate JVM bytecode into Android DEX.
+"${JAVAC:-javac}" -source 8 -target 8 -bootclasspath "$platform" \
+    -d "$work/classes" android/*.java
+"$tools/d8" --min-api 26 --lib "$platform" --output "$work" \
+    "$work"/classes/io/github/ivotabako/later/*.class
+(
+    cd "$work"
+    zip -q app.apk classes.dex
+)
+
+# Alignment changes bytes, so it must precede signing. Only replace the
+# published artifact after Android's verifier accepts the new one.
+"$tools/zipalign" 4 "$work/app.apk" "$work/aligned.apk"
+"$tools/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KS_PASS \
+    --out "$work/signed.apk" "$work/aligned.apk"
+"$tools/apksigner" verify --verbose --print-certs "$work/signed.apk"
+mv "$work/signed.apk" Later.apk
