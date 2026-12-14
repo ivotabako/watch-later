@@ -10,9 +10,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 # Bundle exactly the same files that GitHub Pages serves.
-mkdir -p "$work/assets/src" "$work/classes"
+npm run build
+mkdir -p "$work/assets" "$work/classes"
 cp index.html "$work/assets/"
-cp src/*.js src/*.css "$work/assets/src/"
 "$tools/aapt2" compile --dir android/res -o "$work/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest android/AndroidManifest.xml \
     -A "$work/assets" -o "$work/app.apk" "$work/resources.zip"

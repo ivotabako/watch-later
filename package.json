@@ -4,6 +4,10 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "test:browser": "python3 tests/browser.py"
+    "test:browser": "python3 tests/browser.py",
+    "build": "node scripts/build.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
   }
 }

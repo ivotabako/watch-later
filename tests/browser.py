@@ -12,9 +12,13 @@ WEB_ORIGIN = "https://example.test"
 VIDEO_ID = "abcdefghijk"
 
 
-def exercise(browser, android):
+def exercise(browser, android, width):
     origin = APP_ORIGIN if android else WEB_ORIGIN
-    context = browser.new_context(viewport={"width": 360 if android else 1100, "height": 800})
+    context = browser.new_context(
+        viewport={"width": width, "height": 800},
+        color_scheme="dark", has_touch=True, is_mobile=True,
+        permissions=["clipboard-read", "clipboard-write"],
+    )
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -25,6 +29,8 @@ def exercise(browser, android):
         if not url.startswith(origin + "/"):
             return route.abort()
         path = url[len(origin) + 1:]
+        if path != "index.html":
+            return route.abort()
         source = (ROOT / path).read_bytes()
         if android:
             with ZipFile(ROOT / "Later.apk") as apk:
@@ -36,7 +42,16 @@ def exercise(browser, android):
     page.goto(origin + "/index.html")
     expect(page.locator(".download")).to_have_count(0 if android else 1)
     field = page.locator("#video-link")
-    field.fill("youtu.be/" + VIDEO_ID + "?t=30")
+    expect(page.locator("form .primary")).to_have_css("background-color", "rgb(255, 207, 66)")
+    url = "https://youtu.be/" + VIDEO_ID + "?t=30"
+    page.evaluate("(url) => navigator.clipboard.writeText(url)", url)
+    field.tap()
+    page.keyboard.press("Control+v")
+    expect(field).to_have_value(url)
+    if not android:
+        field.clear()
+        page.locator("#paste").tap()
+        expect(field).to_have_value(url)
     field.press("Enter")
     expect(page.locator("#count")).to_have_text("1")
     page.reload()
@@ -65,7 +80,8 @@ def exercise(browser, android):
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
-        exercise(browser, android=False)
-        exercise(browser, android=True)
+        exercise(browser, android=False, width=360)
+        exercise(browser, android=False, width=1100)
+        exercise(browser, android=True, width=360)
         browser.close()
         print("Web and packaged Android UI checks passed")

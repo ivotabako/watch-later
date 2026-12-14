@@ -32,14 +32,6 @@ final class LocalContentClient extends WebViewClient {
             return asset("index.html", "text/html");
         }
 
-        // Restrict packaged resources to the flat src directory. ES modules
-        // require an explicit JavaScript MIME type in Chromium.
-        if (url.startsWith(ORIGIN + "/src/")) {
-            String path = url.substring(ORIGIN.length() + 1);
-            if (path.matches("src/[a-zA-Z0-9_-]+[.](js|css)")) {
-                return asset(path, path.endsWith(".js") ? "text/javascript" : "text/css");
-            }
-        }
 
         if (!request.isForMainFrame() && "https".equals(uri.getScheme())
                 && "i.ytimg.com".equals(uri.getHost())) {

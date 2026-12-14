@@ -58,13 +58,13 @@ function refreshQueue() {
   try {
     videos = loadQueue(window.localStorage);
   } catch {
-    form.querySelector("button").disabled = true;
+    form.querySelector("[type=submit]").disabled = true;
     clearButton.disabled = true;
     grid.replaceChildren();
     notice.textContent = "Cannot read this queue. Check browser storage.";
     return;
   }
-  form.querySelector("button").disabled = false;
+  form.querySelector("[type=submit]").disabled = false;
   renderQueue();
 }
 
@@ -102,11 +102,30 @@ function addVideo(event) {
   if (commit(next, "Video saved")) input.value = "";
 }
 
+// Keep the native input available when clipboard permission is unavailable.
+async function pasteFromClipboard() {
+  input.focus();
+  input.select();
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text.trim()) {
+      input.value = text.trim();
+      input.focus();
+      return;
+    }
+  } catch {
+    // Mobile browsers may require the system Paste menu instead.
+  }
+  showNotice("Press and hold the link field, then choose Paste.");
+}
+
 function pasteAnywhere(event) {
   // Preserve native selection and paste behavior inside the input.
   if (event.target === input || confirmation.open) return;
+  const text = event.clipboardData?.getData("text/plain");
+  if (!text) return;
   event.preventDefault();
-  input.value = event.clipboardData.getData("text");
+  input.value = text;
   input.focus();
 }
 
@@ -127,6 +146,7 @@ if (isAndroidApp) {
   });
 }
 
+document.querySelector("#paste")?.addEventListener("click", pasteFromClipboard);
 form.addEventListener("submit", addVideo);
 document.addEventListener("paste", pasteAnywhere);
 clearButton.addEventListener("click", () => confirmation.showModal());

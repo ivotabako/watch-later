@@ -103,6 +103,20 @@ form {
   padding: 9px;
 }
 
+.link-entry {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+#paste {
+  font-size: 14px;
+  min-height: 44px;
+  color: var(--ink);
+  background: #f3f2eb;
+}
+
 label {
   flex: 1;
   padding-left: 12px;
@@ -119,6 +133,8 @@ button {
 }
 
 input {
+  min-width: 0;
+  min-height: 44px;
   width: 100%;
   outline: none;
   color: var(--ink);
@@ -346,12 +362,12 @@ footer a {
     flex-wrap: wrap;
   }
 
-  label {
+  .link-entry {
     flex-basis: 100%;
     height: 44px;
   }
 
-  form button {
+  form > button {
     width: 100%;
   }
 

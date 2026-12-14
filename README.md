@@ -1,6 +1,6 @@
 # Later
 
-[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.1](https://ivotabako.github.io/watch-later/Later.apk)
+[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.2](https://ivotabako.github.io/watch-later/Later.apk)
 
 Later is a temporary YouTube queue. Paste a link, press Enter, and click its
 thumbnail to watch. The browser and Android app each own their queue. Clearing
@@ -9,15 +9,19 @@ GitHub Pages. Thumbnail requests go to YouTube and playback opens externally.
 
 ## Run locally
 
+Install Node.js 20+, then run `npm ci` and `npm run build` after source changes.
+The build inlines CSS and bundles JavaScript with esbuild so the page needs
+only one response to start. Commit the generated index.html with source changes.
+
 Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root.
-Open [localhost](http://127.0.0.1:8000/). Use HTTP because browsers restrict
-ES module imports from file URLs. No bundler or runtime dependencies are needed.
+Open [localhost](http://127.0.0.1:8000/). Use HTTPS or localhost for the Paste button.
+Native paste remains available without clipboard permission.
 
 ## Where to make changes
 
 | File | Responsibility |
 | --- | --- |
-| [index.html](index.html) | Page structure, dialog, and the template for a video card |
+| [src/page.html](src/page.html) | Page structure, dialog, and the template for a video card |
 | [src/styles.css](src/styles.css) | Palette, component styles, responsive layout |
 | [src/video.js](src/video.js) | Supported link formats, validation, canonical playback and thumbnail URLs |
 | [src/queue.js](src/queue.js) | Storage format and immutable queue operations |
@@ -35,8 +39,7 @@ ES module imports from file URLs. No bundler or runtime dependencies are needed.
   invalidates pending undo and clear actions.
 - Keep the Android package name, signing key and WebView origin stable to
   preserve existing installations and queues. The origin is a local routing
-  address. All scripts and styles come from the APK. New assets outside the
-  flat src directory need corresponding build and routing changes.
+  address. All scripts and styles come from the APK. The APK serves only the generated index.html locally.
 
 ## Checks
 
@@ -68,6 +71,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `7d999de83bd1beeccc2ade6f4204549b9c2e4a74f73eaed6481e70cd35047d36`
+APK SHA-256: `aad8310913dbc5bbe6e7f854f32cffbde09a6b7e39a3fec1a765c4991bc1ddd3`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`
