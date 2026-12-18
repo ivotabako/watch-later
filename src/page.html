@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Later — YouTube watchlist</title>
+    <title>Later — Saved links</title>
     <meta name="color-scheme" content="only light" />
     <!-- styles -->
   </head>
@@ -47,8 +47,8 @@
       </a>
     </header>
     <main>
-      <h1>Watch later</h1>
-      <form id="add-video">
+      <h1>Save for later</h1>
+      <form id="add-link">
         <div class="link-entry">
           <label>
             <svg
@@ -65,9 +65,9 @@
               />
             </svg>
             <input
-              id="video-link"
-              aria-label="YouTube video link"
-              placeholder="Paste a YouTube link"
+              id="link-input"
+              aria-label="Web address"
+              placeholder="Paste a link"
               inputmode="url"
               autocomplete="off"
             />
@@ -76,7 +76,7 @@
         </div>
         <button type="submit" class="primary">
           <span class="plus">+</span>
-          Add video
+          Add link
         </button>
       </form>
       <div class="row">
@@ -127,9 +127,9 @@
           </g>
         </svg>
         <h3>Your queue is empty</h3>
-        <p>Paste a YouTube link above to save your first video.</p>
+        <p>Paste a link to a video, article or document above.</p>
       </section>
-      <div id="videos"></div>
+      <div id="items"></div>
       <footer data-web-only>
         <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
         <p>
@@ -142,7 +142,7 @@
     <dialog>
       <h2>Clear your queue?</h2>
       <p>
-        All saved videos will be removed from this
+        All saved links will be removed from this
         <span class="storage-location">browser.</span>
       </p>
       <div>
@@ -151,8 +151,8 @@
       </div>
     </dialog>
     <div id="notice" role="status"></div>
-    <template id="video-card">
-      <article class="video-card">
+    <template id="link-card">
+      <article class="link-card">
         <a class="preview" rel="noopener noreferrer">
           <img alt="Watch on YouTube" loading="lazy" referrerpolicy="no-referrer" />
         </a>

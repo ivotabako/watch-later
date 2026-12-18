@@ -1,9 +1,9 @@
 # Later
 
-[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.2](https://ivotabako.github.io/watch-later/Later.apk)
+[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.3](https://ivotabako.github.io/watch-later/Later.apk)
 
-Later is a temporary YouTube queue. Paste a link, press Enter, and click its
-thumbnail to watch. The browser and Android app each own their queue. Clearing
+Later saves HTTP and HTTPS links. Click a link to open a new browser tab or
+an external Android app. Each installation has its own queue. Clearing
 site or app data removes that copy. The APK includes the UI and works without
 GitHub Pages. Thumbnail requests go to YouTube and playback opens externally.
 
@@ -21,8 +21,9 @@ Native paste remains available without clipboard permission.
 
 | File | Responsibility |
 | --- | --- |
-| [src/page.html](src/page.html) | Page structure, dialog, and the template for a video card |
+| [src/page.html](src/page.html) | Page structure, dialog, and the template for a link card |
 | [src/styles.css](src/styles.css) | Palette, component styles, responsive layout |
+| [src/link.js](src/link.js) | Web address validation, destinations and duplicate keys |
 | [src/video.js](src/video.js) | Supported link formats, validation, canonical playback and thumbnail URLs |
 | [src/queue.js](src/queue.js) | Storage format and immutable queue operations |
 | [src/app.js](src/app.js) | DOM events, rendering, persistence ordering, undo and tab synchronization |
@@ -31,9 +32,10 @@ Native paste remains available without clipboard permission.
 
 ### Compatibility decisions
 
-- The key `later.youtube.v1` contains a JSON array, newest first. Each item
+- The key `later.youtube.v1` contains a JSON array, newest first. Each video
   looks like `{"id":"abcdefghijk","t":"1m30s"}`. An empty timestamp starts
   playback at the beginning. A video ID can appear only once.
+  Other links use `{"url":"https://example.org/"}` and retain query strings and fragments.
 - A change creates a new array. The controller persists it before updating the
   screen. Undo restores the previous array. A storage event from another tab
   invalidates pending undo and clear actions.
@@ -71,6 +73,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `aad8310913dbc5bbe6e7f854f32cffbde09a6b7e39a3fec1a765c4991bc1ddd3`
+APK SHA-256: `2e0030f663be7e14f7d3171131eb0de968c67aabe1d5399a7176c62e31cce1f2`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`

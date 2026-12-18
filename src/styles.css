@@ -213,14 +213,26 @@ p {
   line-height: 1.55;
 }
 
-#videos {
+#items {
+  align-items: start;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 22px;
   margin-bottom: 50px;
 }
 
-.video-card {
+.address {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.address b {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.link-card {
   background: white;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -245,14 +257,14 @@ img {
   object-fit: cover;
 }
 
-.video-card div {
+.link-card div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px 8px 15px;
 }
 
-.video-card button:hover {
+.link-card button:hover {
   color: #b32718;
 }
 

@@ -41,7 +41,7 @@ def exercise(browser, android, width):
     page.route("**/*", serve)
     page.goto(origin + "/index.html")
     expect(page.locator(".download")).to_have_count(0 if android else 1)
-    field = page.locator("#video-link")
+    field = page.locator("#link-input")
     expect(page.locator("form .primary")).to_have_css("background-color", "rgb(255, 207, 66)")
     url = "https://youtu.be/" + VIDEO_ID + "?t=30"
     page.evaluate("(url) => navigator.clipboard.writeText(url)", url)
@@ -60,10 +60,26 @@ def exercise(browser, android, width):
     assert link.get_attribute("target") == (None if android else "_blank")
     assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
 
+    document = "https://example.org/guide.pdf?lang=en#page=3"
+    field.fill(document)
+    page.locator("form .primary").tap()
+    page.reload()
+    expect(page.locator("#count")).to_have_text("2")
+    expect(page.locator("#items img")).to_have_count(1)
+    address = page.locator(".address").first
+    expect(address).to_have_attribute("href", document)
+    assert address.get_attribute("target") == (None if android else "_blank")
+    if not android:
+        context.route("https://example.org/**", lambda route: route.fulfill(body="Document"))
+        with page.expect_popup() as opened:
+            address.click()
+        expect(opened.value).to_have_url(document)
+        opened.value.close()
+    page.locator(".link-card button").first.click()
     field.fill("youtube.com/shorts/" + VIDEO_ID)
     field.press("Enter")
     expect(page.locator("#notice")).to_have_text("Already in your queue")
-    page.locator(".video-card button").click()
+    page.locator(".link-card button").click()
     page.get_by_text("Undo").click()
     page.locator("#clearAll").click()
     page.locator("#cancel").click()

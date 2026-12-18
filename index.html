@@ -4,7 +4,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Later — YouTube watchlist</title>
+    <title>Later — Saved links</title>
     <meta name="color-scheme" content="only light" />
     <style>
 :root {
@@ -222,14 +222,26 @@ p {
   line-height: 1.55;
 }
 
-#videos {
+#items {
+  align-items: start;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 22px;
   margin-bottom: 50px;
 }
 
-.video-card {
+.address {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.address b {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.link-card {
   background: white;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -254,14 +266,14 @@ img {
   object-fit: cover;
 }
 
-.video-card div {
+.link-card div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px 8px 15px;
 }
 
-.video-card button:hover {
+.link-card button:hover {
   color: #b32718;
 }
 
@@ -442,8 +454,8 @@ footer a {
       </a>
     </header>
     <main>
-      <h1>Watch later</h1>
-      <form id="add-video">
+      <h1>Save for later</h1>
+      <form id="add-link">
         <div class="link-entry">
           <label>
             <svg
@@ -460,9 +472,9 @@ footer a {
               />
             </svg>
             <input
-              id="video-link"
-              aria-label="YouTube video link"
-              placeholder="Paste a YouTube link"
+              id="link-input"
+              aria-label="Web address"
+              placeholder="Paste a link"
               inputmode="url"
               autocomplete="off"
             />
@@ -471,7 +483,7 @@ footer a {
         </div>
         <button type="submit" class="primary">
           <span class="plus">+</span>
-          Add video
+          Add link
         </button>
       </form>
       <div class="row">
@@ -522,9 +534,9 @@ footer a {
           </g>
         </svg>
         <h3>Your queue is empty</h3>
-        <p>Paste a YouTube link above to save your first video.</p>
+        <p>Paste a link to a video, article or document above.</p>
       </section>
-      <div id="videos"></div>
+      <div id="items"></div>
       <footer data-web-only>
         <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
         <p>
@@ -537,7 +549,7 @@ footer a {
     <dialog>
       <h2>Clear your queue?</h2>
       <p>
-        All saved videos will be removed from this
+        All saved links will be removed from this
         <span class="storage-location">browser.</span>
       </p>
       <div>
@@ -546,8 +558,8 @@ footer a {
       </div>
     </dialog>
     <div id="notice" role="status"></div>
-    <template id="video-card">
-      <article class="video-card">
+    <template id="link-card">
+      <article class="link-card">
         <a class="preview" rel="noopener noreferrer">
           <img alt="Watch on YouTube" loading="lazy" referrerpolicy="no-referrer" />
         </a>
@@ -606,39 +618,74 @@ footer a {
     return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
   }
 
+  // src/link.js
+  function webAddress(text) {
+    try {
+      const url = new URL(text);
+      if (!["http:", "https:"].includes(url.protocol)) return null;
+      if (url.username || url.password) return null;
+      return url.href;
+    } catch (e) {
+      return null;
+    }
+  }
+  function parseLink(input2) {
+    var _a2;
+    const text = input2.trim();
+    const explicit = /^https?:\/\//i.test(text);
+    if (!explicit && !/^[^\s:/?#]+\.[^\s:/?#]+(?::\d+)?(?:[/?#]|$)/.test(text)) return null;
+    const url = webAddress(explicit ? text : "https://" + text);
+    if (!url) return null;
+    return (_a2 = parseVideo(url)) != null ? _a2 : { url };
+  }
+  function isLink(item) {
+    if (typeof (item == null ? void 0 : item.url) === "string") {
+      return item.id === void 0 && webAddress(item.url) === item.url;
+    }
+    return isVideo(item) && item.url === void 0;
+  }
+  function destination(item) {
+    var _a2;
+    return (_a2 = item.url) != null ? _a2 : playbackUrl(item);
+  }
+  function linkKey(item) {
+    var _a2;
+    return (_a2 = item.url) != null ? _a2 : item.id;
+  }
+
   // src/queue.js
   var QUEUE_KEY = "later.youtube.v1";
   function loadQueue(storage) {
     const raw = storage.getItem(QUEUE_KEY);
     if (raw === null) return [];
-    const videos2 = JSON.parse(raw);
-    if (!Array.isArray(videos2) || !videos2.every(isVideo)) {
+    const items2 = JSON.parse(raw);
+    if (!Array.isArray(items2) || !items2.every(isLink)) {
       throw new Error("Unrecognized Later queue format");
     }
-    return videos2;
+    return items2;
   }
-  function saveQueue(storage, videos2) {
-    storage.setItem(QUEUE_KEY, JSON.stringify(videos2));
+  function saveQueue(storage, items2) {
+    storage.setItem(QUEUE_KEY, JSON.stringify(items2));
   }
-  function prependVideo(videos2, video) {
-    if (videos2.some((entry) => entry.id === video.id)) return videos2;
-    return [video, ...videos2];
+  function prependLink(items2, item) {
+    if (items2.some((entry) => linkKey(entry) === linkKey(item))) return items2;
+    return [item, ...items2];
   }
-  function removeVideo(videos2, id) {
-    return videos2.filter((video) => video.id !== id);
+  function removeLink(items2, id) {
+    return items2.filter((item) => linkKey(item) !== id);
   }
 
   // src/app.js
   var isAndroidApp = location.origin === "https://appassets.androidplatform.net";
-  var form = document.querySelector("#add-video");
-  var input = document.querySelector("#video-link");
+  var form = document.querySelector("#add-link");
+  var input = document.querySelector("#link-input");
   var clearButton = document.querySelector("#clearAll");
   var confirmation = document.querySelector("dialog");
-  var cardTemplate = document.querySelector("#video-card");
-  var grid = document.querySelector("#videos");
+  var cardTemplate = document.querySelector("#link-card");
+  var grid = document.querySelector("#items");
   var notice = document.querySelector("#notice");
   var NOTICE_DURATION_MS = 6500;
-  var videos = [];
+  var items = [];
   var noticeTimer;
   function showNotice(message, undo) {
     clearTimeout(noticeTimer);
@@ -651,32 +698,40 @@ footer a {
     }
     noticeTimer = setTimeout(() => notice.replaceChildren(), NOTICE_DURATION_MS);
   }
-  function createCard(video) {
+  function createCard(item) {
     const card = cardTemplate.content.firstElementChild.cloneNode(true);
-    const url = playbackUrl(video);
+    const url = destination(item);
     for (const link of card.querySelectorAll("a")) {
       link.href = url;
       if (!isAndroidApp) link.target = "_blank";
     }
     card.querySelector(".address").textContent = url.replace("https://", "");
-    card.querySelector("img").src = thumbnailUrl(video);
+    if (item.url) {
+      card.querySelector(".preview").remove();
+      const address = card.querySelector(".address");
+      const host = document.createElement("b");
+      host.textContent = new URL(url).host + " \u2197";
+      address.replaceChildren(host, document.createTextNode(url));
+    } else {
+      card.querySelector("img").src = thumbnailUrl(item);
+    }
     const remove = card.querySelector("button");
-    remove.title = "Remove " + video.id;
+    remove.title = "Remove " + linkKey(item);
     remove.setAttribute("aria-label", remove.title);
     remove.addEventListener("click", () => {
-      commit(removeVideo(videos, video.id), "Video removed", { allowUndo: true });
+      commit(removeLink(items, linkKey(item)), "Link removed", { allowUndo: true });
     });
     return card;
   }
   function renderQueue() {
-    document.querySelector("#count").textContent = videos.length;
-    document.querySelector(".empty").hidden = videos.length > 0;
-    clearButton.disabled = videos.length === 0;
-    grid.replaceChildren(...videos.map(createCard));
+    document.querySelector("#count").textContent = items.length;
+    document.querySelector(".empty").hidden = items.length > 0;
+    clearButton.disabled = items.length === 0;
+    grid.replaceChildren(...items.map(createCard));
   }
   function refreshQueue() {
     try {
-      videos = loadQueue(window.localStorage);
+      items = loadQueue(window.localStorage);
     } catch (e) {
       form.querySelector("[type=submit]").disabled = true;
       clearButton.disabled = true;
@@ -694,28 +749,28 @@ footer a {
       showNotice("Could not save. Check browser storage.");
       return false;
     }
-    const previous = videos;
-    videos = next;
+    const previous = items;
+    items = next;
     renderQueue();
     const undo = allowUndo ? () => commit(previous, "Queue restored") : void 0;
     showNotice(message, undo);
     return true;
   }
-  function addVideo(event) {
+  function addLink(event) {
     event.preventDefault();
-    const video = parseVideo(input.value);
-    if (!video) {
-      showNotice("Enter a valid YouTube video link.");
+    const item = parseLink(input.value);
+    if (!item) {
+      showNotice("Enter a valid web address.");
       input.select();
       return;
     }
-    const next = prependVideo(videos, video);
-    if (next === videos) {
+    const next = prependLink(items, item);
+    if (next === items) {
       showNotice("Already in your queue");
       input.select();
       return;
     }
-    if (commit(next, "Video saved")) input.value = "";
+    if (commit(next, "Link saved")) input.value = "";
   }
   async function pasteFromClipboard() {
     input.focus();
@@ -755,7 +810,7 @@ footer a {
   }
   var _a;
   (_a = document.querySelector("#paste")) == null ? void 0 : _a.addEventListener("click", pasteFromClipboard);
-  form.addEventListener("submit", addVideo);
+  form.addEventListener("submit", addLink);
   document.addEventListener("paste", pasteAnywhere);
   clearButton.addEventListener("click", () => confirmation.showModal());
   document.querySelector("#cancel").addEventListener("click", () => confirmation.close());

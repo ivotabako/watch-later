@@ -1,18 +1,19 @@
-import { parseVideo, playbackUrl, thumbnailUrl } from "./video.js";
-import { QUEUE_KEY, loadQueue, saveQueue, prependVideo, removeVideo } from "./queue.js";
+import { thumbnailUrl } from "./video.js";
+import { parseLink, destination, linkKey } from "./link.js";
+import { QUEUE_KEY, loadQueue, saveQueue, prependLink, removeLink } from "./queue.js";
 
 // The WebView serves bundled assets at this stable origin (see LocalContentClient.java).
 const isAndroidApp = location.origin === "https://appassets.androidplatform.net";
-const form = document.querySelector("#add-video");
-const input = document.querySelector("#video-link");
+const form = document.querySelector("#add-link");
+const input = document.querySelector("#link-input");
 const clearButton = document.querySelector("#clearAll");
 const confirmation = document.querySelector("dialog");
-const cardTemplate = document.querySelector("#video-card");
-const grid = document.querySelector("#videos");
+const cardTemplate = document.querySelector("#link-card");
+const grid = document.querySelector("#items");
 const notice = document.querySelector("#notice");
 const NOTICE_DURATION_MS = 6500;
 
-let videos = [];
+let items = [];
 let noticeTimer;
 
 function showNotice(message, undo) {
@@ -27,36 +28,44 @@ function showNotice(message, undo) {
   noticeTimer = setTimeout(() => notice.replaceChildren(), NOTICE_DURATION_MS);
 }
 
-function createCard(video) {
+function createCard(item) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
-  const url = playbackUrl(video);
+  const url = destination(item);
   for (const link of card.querySelectorAll("a")) {
     link.href = url;
-    // The WebView intercepts same-window navigation to launch YouTube.
+    // The WebView intercepts same-window navigation to open an external app.
     if (!isAndroidApp) link.target = "_blank";
   }
   card.querySelector(".address").textContent = url.replace("https://", "");
-  card.querySelector("img").src = thumbnailUrl(video);
+  if (item.url) {
+    card.querySelector(".preview").remove();
+    const address = card.querySelector(".address");
+    const host = document.createElement("b");
+    host.textContent = new URL(url).host + " ↗";
+    address.replaceChildren(host, document.createTextNode(url));
+  } else {
+    card.querySelector("img").src = thumbnailUrl(item);
+  }
 
   const remove = card.querySelector("button");
-  remove.title = "Remove " + video.id;
+  remove.title = "Remove " + linkKey(item);
   remove.setAttribute("aria-label", remove.title);
   remove.addEventListener("click", () => {
-    commit(removeVideo(videos, video.id), "Video removed", { allowUndo: true });
+    commit(removeLink(items, linkKey(item)), "Link removed", { allowUndo: true });
   });
   return card;
 }
 
 function renderQueue() {
-  document.querySelector("#count").textContent = videos.length;
-  document.querySelector(".empty").hidden = videos.length > 0;
-  clearButton.disabled = videos.length === 0;
-  grid.replaceChildren(...videos.map(createCard));
+  document.querySelector("#count").textContent = items.length;
+  document.querySelector(".empty").hidden = items.length > 0;
+  clearButton.disabled = items.length === 0;
+  grid.replaceChildren(...items.map(createCard));
 }
 
 function refreshQueue() {
   try {
-    videos = loadQueue(window.localStorage);
+    items = loadQueue(window.localStorage);
   } catch {
     form.querySelector("[type=submit]").disabled = true;
     clearButton.disabled = true;
@@ -77,29 +86,29 @@ function commit(next, message, { allowUndo = false } = {}) {
     showNotice("Could not save. Check browser storage.");
     return false;
   }
-  const previous = videos;
-  videos = next;
+  const previous = items;
+  items = next;
   renderQueue();
   const undo = allowUndo ? () => commit(previous, "Queue restored") : undefined;
   showNotice(message, undo);
   return true;
 }
 
-function addVideo(event) {
+function addLink(event) {
   event.preventDefault();
-  const video = parseVideo(input.value);
-  if (!video) {
-    showNotice("Enter a valid YouTube video link.");
+  const item = parseLink(input.value);
+  if (!item) {
+    showNotice("Enter a valid web address.");
     input.select();
     return;
   }
-  const next = prependVideo(videos, video);
-  if (next === videos) {
+  const next = prependLink(items, item);
+  if (next === items) {
     showNotice("Already in your queue");
     input.select();
     return;
   }
-  if (commit(next, "Video saved")) input.value = "";
+  if (commit(next, "Link saved")) input.value = "";
 }
 
 // Keep the native input available when clipboard permission is unavailable.
@@ -147,7 +156,7 @@ if (isAndroidApp) {
 }
 
 document.querySelector("#paste")?.addEventListener("click", pasteFromClipboard);
-form.addEventListener("submit", addVideo);
+form.addEventListener("submit", addLink);
 document.addEventListener("paste", pasteAnywhere);
 clearButton.addEventListener("click", () => confirmation.showModal());
 document.querySelector("#cancel").addEventListener("click", () => confirmation.close());

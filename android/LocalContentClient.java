@@ -12,7 +12,7 @@ import android.widget.Toast;
 
 import java.io.IOException;
 
-/** Serves the packaged UI offline and delegates playback to Android. */
+/** Serves the packaged UI offline and delegates link opening to Android. */
 final class LocalContentClient extends WebViewClient {
     // This origin owns localStorage. Keep it stable across upgrades.
     private static final String ORIGIN = "https://appassets.androidplatform.net";
@@ -58,12 +58,12 @@ final class LocalContentClient extends WebViewClient {
         Uri uri = request.getUrl();
         if (HOME.equals(uri.toString())) return false;
 
-        if (request.isForMainFrame() && "https".equals(uri.getScheme())
-                && "youtu.be".equals(uri.getHost())) {
+        boolean webLink = "https".equals(uri.getScheme()) || "http".equals(uri.getScheme());
+        if (request.isForMainFrame() && webLink && uri.getHost() != null) {
             try {
                 activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
             } catch (ActivityNotFoundException missing) {
-                Toast.makeText(activity, "Install YouTube or a browser to play videos.",
+                Toast.makeText(activity, "Install a browser to open links.",
                                Toast.LENGTH_LONG).show();
             }
         }

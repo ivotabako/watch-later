@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseVideo, playbackUrl } from "../src/video.js";
-import { loadQueue, saveQueue, prependVideo, removeVideo } from "../src/queue.js";
+import { loadQueue, saveQueue, prependLink, removeLink } from "../src/queue.js";
 
 const first = { id: "abcdefghijk", t: "" };
 const second = { id: "A12345678_-", t: "30" };
@@ -38,10 +38,10 @@ test("rejects malformed links, unrelated domains and invalid IDs", () => {
 
 test("duplicates and removals preserve the original snapshot for undo", () => {
   const previous = Object.freeze([first]);
-  assert.equal(prependVideo(previous, { ...first, t: "15" }), previous);
-  const next = prependVideo(previous, second);
+  assert.equal(prependLink(previous, { ...first, t: "15" }), previous);
+  const next = prependLink(previous, second);
   assert.deepEqual(next, [second, first]);
-  assert.deepEqual(removeVideo(next, first.id), [second]);
+  assert.deepEqual(removeLink(next, first.id), [second]);
   assert.equal(next.length, 2);
 });
 
@@ -66,4 +66,35 @@ test("distinguishes missing data from unreadable data", () => {
   for (const raw of ["{", "null", "[null]", '[{"id":"broken","t":""}]']) {
     assert.throws(() => loadQueue({ getItem: () => raw }));
   }
+});
+
+import { parseLink, isLink, destination } from "../src/link.js";
+
+test("ordinary links keep the document, query and fragment", () => {
+  const url = "https://example.org/report.pdf?q=a%20b#page=3";
+  assert.deepEqual(parseLink(url.slice(8)), { url });
+  assert.equal(destination(parseLink(url)), url);
+  assert.deepEqual(parseLink("http://example.org/"), { url: "http://example.org/" });
+  assert.deepEqual(parseLink("youtu.be/abcdefghijk"), first);
+});
+
+test("rejects executable URLs and invalid stored destinations", () => {
+  for (const url of [
+    "javascript:alert(1)",
+    "data:text/html,test",
+    "file:///tmp/x",
+    "not a link",
+    "https://",
+  ]) {
+    assert.equal(parseLink(url), null);
+    assert.equal(isLink({ url }), false);
+  }
+});
+
+test("mixed queues preserve old videos, deduplicate and remove by destination", () => {
+  const page = parseLink("example.org");
+  const mixed = prependLink([first], page);
+  assert.equal(prependLink(mixed, parseLink("https://example.org/")), mixed);
+  assert.deepEqual(loadQueue({ getItem: () => JSON.stringify(mixed) }), mixed);
+  assert.deepEqual(removeLink(mixed, page.url), [first]);
 });
