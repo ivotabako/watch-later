@@ -1,3 +1,4 @@
+import { setupSharing } from "./share.js";
 import { thumbnailUrl } from "./video.js";
 import { parseLink, destination, linkKey } from "./link.js";
 import { QUEUE_KEY, loadQueue, saveQueue, prependLink, removeLink } from "./queue.js";
@@ -156,6 +157,7 @@ if (isAndroidApp) {
 }
 
 document.querySelector("#paste")?.addEventListener("click", pasteFromClipboard);
+setupSharing(isAndroidApp);
 form.addEventListener("submit", addLink);
 document.addEventListener("paste", pasteAnywhere);
 clearButton.addEventListener("click", () => confirmation.showModal());

@@ -365,6 +365,46 @@ footer a {
   margin-bottom: 8px;
 }
 
+.share {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+#copy-download {
+  margin: 0 auto 12px;
+  padding: 13px 22px;
+  border: 1px solid var(--ink);
+  border-radius: 14px;
+  background: var(--accent);
+  box-shadow: 0 3px var(--ink);
+}
+
+#copy-download:hover {
+  background: #f6bf1f;
+}
+#copy-download:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px var(--ink);
+}
+
+#download-page {
+  display: inline-block;
+  color: #606159;
+  font-size: 14px;
+  font-weight: normal;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#copy-result {
+  display: block;
+  min-height: 1.4em;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* Narrow screens */
 @media (max-width: 600px) {
   header {
@@ -537,13 +577,41 @@ footer a {
         <p>Paste a link to a video, article or document above.</p>
       </section>
       <div id="items"></div>
-      <footer data-web-only>
-        <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
-        <p>
-          Android 8+ · Standalone APK · Starts with a separate queue.
-          <br />
-          Save links offline. Thumbnails and playback need internet.
-        </p>
+      <footer>
+        <div data-web-only>
+          <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
+          <p>
+            Android 8+ · Standalone APK · Starts with a separate queue.
+            <br />
+            Save links offline. Thumbnails and playback need internet.
+          </p>
+        </div>
+        <section class="share" aria-label="Share Later">
+          <button type="button" id="copy-download">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="8" y="8" width="13" height="13" rx="3" />
+              <path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2" />
+            </svg>
+            Copy download link
+          </button>
+          <a
+            id="download-page"
+            href="https://ivotabako.github.io/watch-later/"
+            rel="noopener noreferrer"
+          >
+            ivotabako.github.io/watch-later/
+          </a>
+          <span id="copy-result" role="status"></span>
+        </section>
       </footer>
     </main>
     <dialog>
@@ -583,6 +651,52 @@ footer a {
     </template>
     <script>
 (() => {
+  // src/share.js
+  function copySelection(url) {
+    const field = document.createElement("textarea");
+    field.readOnly = true;
+    field.value = url;
+    field.style.cssText = "position:fixed;top:0;left:-9999px";
+    document.body.append(field);
+    try {
+      field.select();
+      field.setSelectionRange(0, url.length);
+      return document.execCommand("copy");
+    } catch (e) {
+      return false;
+    } finally {
+      field.remove();
+    }
+  }
+  function setupSharing(isAndroidApp2) {
+    const page = document.querySelector("#download-page");
+    const button = document.querySelector("#copy-download");
+    const result = document.querySelector("#copy-result");
+    if (!isAndroidApp2) page.target = "_blank";
+    const url = page.href;
+    let timer;
+    button.addEventListener("click", async () => {
+      var _a2, _b;
+      clearTimeout(timer);
+      let copied = false;
+      if (isAndroidApp2 || !((_a2 = navigator.clipboard) == null ? void 0 : _a2.writeText)) {
+        copied = copySelection(url);
+      }
+      if (!copied && ((_b = navigator.clipboard) == null ? void 0 : _b.writeText)) {
+        try {
+          await navigator.clipboard.writeText(url);
+          copied = true;
+        } catch (e) {
+          copied = copySelection(url);
+        }
+      }
+      result.textContent = copied ? "Link copied!" : "Press and hold the link to copy it.";
+      timer = setTimeout(() => {
+        result.textContent = "";
+      }, 4e3);
+    });
+  }
+
   // src/video.js
   var VIDEO_ID = /^[\w-]{11}$/;
   var TIMESTAMP = /^[0-9hms]{0,20}$/;
@@ -810,6 +924,7 @@ footer a {
   }
   var _a;
   (_a = document.querySelector("#paste")) == null ? void 0 : _a.addEventListener("click", pasteFromClipboard);
+  setupSharing(isAndroidApp);
   form.addEventListener("submit", addLink);
   document.addEventListener("paste", pasteAnywhere);
   clearButton.addEventListener("click", () => confirmation.showModal());

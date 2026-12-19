@@ -41,6 +41,12 @@ def exercise(browser, android, width):
     page.route("**/*", serve)
     page.goto(origin + "/index.html")
     expect(page.locator(".download")).to_have_count(0 if android else 1)
+    # Never share the WebView origin, current query string or a saved item.
+    public_url = "https://ivotabako.github.io/watch-later/"
+    expect(page.locator("#download-page")).to_have_attribute("href", public_url)
+    page.locator("#copy-download").tap()
+    expect(page.locator("#copy-result")).to_have_text("Link copied!")
+    assert page.evaluate("navigator.clipboard.readText()") == public_url
     field = page.locator("#link-input")
     expect(page.locator("form .primary")).to_have_css("background-color", "rgb(255, 207, 66)")
     url = "https://youtu.be/" + VIDEO_ID + "?t=30"

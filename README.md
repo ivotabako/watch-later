@@ -1,6 +1,6 @@
 # Later
 
-[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.3](https://ivotabako.github.io/watch-later/Later.apk)
+[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.4](https://ivotabako.github.io/watch-later/Later.apk)
 
 Later saves HTTP and HTTPS links. Click a link to open a new browser tab or
 an external Android app. Each installation has its own queue. Clearing
@@ -26,6 +26,7 @@ Native paste remains available without clipboard permission.
 | [src/link.js](src/link.js) | Web address validation, destinations and duplicate keys |
 | [src/video.js](src/video.js) | Supported link formats, validation, canonical playback and thumbnail URLs |
 | [src/queue.js](src/queue.js) | Storage format and immutable queue operations |
+| [src/share.js](src/share.js) | Copy the public download page without sharing any queue data |
 | [src/app.js](src/app.js) | DOM events, rendering, persistence ordering, undo and tab synchronization |
 | [android/MainActivity.java](android/MainActivity.java) | WebView settings and system bar layout |
 | [android/LocalContentClient.java](android/LocalContentClient.java) | Local asset routing, allowed network requests and external playback |
@@ -73,6 +74,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `2e0030f663be7e14f7d3171131eb0de968c67aabe1d5399a7176c62e31cce1f2`
+APK SHA-256: `2b5fdbbffc8b67fac1d6d67883f028a797cb7665b3dcc30e6a9c234a0bc523da`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`
