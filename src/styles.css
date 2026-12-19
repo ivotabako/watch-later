@@ -356,6 +356,46 @@ footer a {
   margin-bottom: 8px;
 }
 
+.share {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+#copy-download {
+  margin: 0 auto 12px;
+  padding: 13px 22px;
+  border: 1px solid var(--ink);
+  border-radius: 14px;
+  background: var(--accent);
+  box-shadow: 0 3px var(--ink);
+}
+
+#copy-download:hover {
+  background: #f6bf1f;
+}
+#copy-download:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px var(--ink);
+}
+
+#download-page {
+  display: inline-block;
+  color: #606159;
+  font-size: 14px;
+  font-weight: normal;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#copy-result {
+  display: block;
+  min-height: 1.4em;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* Narrow screens */
 @media (max-width: 600px) {
   header {

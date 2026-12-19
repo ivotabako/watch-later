@@ -130,13 +130,41 @@
         <p>Paste a link to a video, article or document above.</p>
       </section>
       <div id="items"></div>
-      <footer data-web-only>
-        <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
-        <p>
-          Android 8+ · Standalone APK · Starts with a separate queue.
-          <br />
-          Save links offline. Thumbnails and playback need internet.
-        </p>
+      <footer>
+        <div data-web-only>
+          <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
+          <p>
+            Android 8+ · Standalone APK · Starts with a separate queue.
+            <br />
+            Save links offline. Thumbnails and playback need internet.
+          </p>
+        </div>
+        <section class="share" aria-label="Share Later">
+          <button type="button" id="copy-download">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="8" y="8" width="13" height="13" rx="3" />
+              <path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2" />
+            </svg>
+            Copy download link
+          </button>
+          <a
+            id="download-page"
+            href="https://ivotabako.github.io/watch-later/"
+            rel="noopener noreferrer"
+          >
+            ivotabako.github.io/watch-later/
+          </a>
+          <span id="copy-result" role="status"></span>
+        </section>
       </footer>
     </main>
     <dialog>
