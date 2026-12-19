@@ -396,6 +396,24 @@ footer a {
   font-weight: 600;
 }
 
+.copyright {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #606159;
+}
+
+.release {
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #eae9e2;
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* Narrow screens */
 @media (max-width: 600px) {
   header {

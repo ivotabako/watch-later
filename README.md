@@ -1,6 +1,6 @@
 # Later
 
-[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.4](https://ivotabako.github.io/watch-later/Later.apk)
+[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.5](https://ivotabako.github.io/watch-later/Later.apk)
 
 Later saves HTTP and HTTPS links. Click a link to open a new browser tab or
 an external Android app. Each installation has its own queue. Clearing
@@ -74,6 +74,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `2b5fdbbffc8b67fac1d6d67883f028a797cb7665b3dcc30e6a9c234a0bc523da`
+APK SHA-256: `eb9d877df9e18958d05ac27dcf14836e75a8c522606820e407b119bc5f0fb401`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`

@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 from zipfile import ZipFile
+from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -42,6 +43,10 @@ def exercise(browser, android, width):
     page.goto(origin + "/index.html")
     expect(page.locator(".download")).to_have_count(0 if android else 1)
     # Never share the WebView origin, current query string or a saved item.
+    manifest = ElementTree.parse(ROOT / "android/AndroidManifest.xml").getroot()
+    version = manifest.attrib["{http://schemas.android.com/apk/res/android}versionName"]
+    expect(page.locator("footer .copyright")).to_contain_text("© Ivaylo Tabakov · All rights reserved")
+    expect(page.locator("footer .release")).to_have_text("v" + version)
     public_url = "https://ivotabako.github.io/watch-later/"
     expect(page.locator("#download-page")).to_have_attribute("href", public_url)
     page.locator("#copy-download").tap()
