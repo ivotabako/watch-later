@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'none'; object-src 'none'; base-uri 'none'" />
     <title>Later — Saved links</title>
     <meta name="color-scheme" content="only light" />
     <!-- styles -->
@@ -143,6 +144,13 @@
       <section id="favorites" hidden>
         <div class="row"><h2>My channels <b id="total"></b></h2></div>
         <p id="hint">Paste a YouTube channel link like youtube.com/@TED to get started.</p>
+        <div id="channel-actions" role="group" aria-label="Manage both channel lists">
+          <button id="defaults">Import default</button>
+          <button id="import">Import</button>
+          <button id="export">Export</button>
+          <button id="wipe">Clear all channels</button>
+        </div>
+        <input hidden type="file" id="channel-file" accept=".json,application/json" />
         <ol id="channel-list"></ol>
       </section>
       <footer>
@@ -203,6 +211,14 @@
       <div>
         <button id="keep" autofocus>Cancel</button>
         <button class="primary" id="remove-channel">Remove</button>
+      </div>
+    </dialog>
+    <dialog id="wipe-dialog" aria-labelledby="wipe-title">
+      <h2 id="wipe-title">Clear all channels?</h2>
+      <p>This removes every channel in Work and Fun. Your Watch later queue stays intact. Export first if you want a backup.</p>
+      <div>
+        <button id="cancel-wipe" autofocus>Cancel</button>
+        <button id="confirm-wipe" class="primary">Clear both lists</button>
       </div>
     </dialog>
     <div id="notice" role="status"></div>

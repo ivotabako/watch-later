@@ -1,5 +1,6 @@
 """Exercise both distributions without contacting YouTube or GitHub."""
 
+import json
 import os
 from pathlib import Path
 from zipfile import ZipFile
@@ -44,6 +45,8 @@ def exercise(browser, android, width):
         route.fulfill(body=source, content_type=mime[Path(path).suffix])
 
     page.route("**/*", serve)
+    if android:
+        page.add_init_script("window.LaterFiles = { save(text) { window.backup = text }, open() { window.receiveChannels(window.backup) } }")
     page.goto(origin + "/index.html")
     expect(page.locator(".download")).to_have_count(0 if android else 1)
     # Never share the WebView origin, current query string or a saved item.
@@ -112,6 +115,30 @@ def exercise(browser, android, width):
     rows.first.locator("button").last.tap()
     page.locator("#remove-channel").tap()
     expect(rows).to_have_count(1)
+    if android:
+        page.locator("#export").tap()
+        backup = page.evaluate("window.backup")
+    else:
+        with page.expect_download() as download:
+            page.locator("#export").tap()
+        backup = download.value.path().read_text()
+    assert json.loads(backup) == {"version": 1, "work": ["https://www.youtube.com/@NASA"],
+                                  "fun": ["https://www.youtube.com/@Space"]}
+    page.locator("#wipe").tap()
+    page.locator("#cancel-wipe").tap()
+    expect(rows).to_have_count(1)
+    page.locator("#wipe").tap()
+    page.locator("#confirm-wipe").tap()
+    expect(rows).to_have_count(0)
+    assert page.evaluate("localStorage.getItem('later.channels.v1')") == "[]"
+    if android:
+        page.locator("#import").tap()
+    else:
+        page.locator("#channel-file").set_input_files(
+            {"name": "channels.json", "mimeType": "application/json", "buffer": backup.encode()})
+    expect(rows.first.locator("a")).to_have_attribute("href", "https://www.youtube.com/@Space")
+    page.locator("#work").tap()
+    expect(rows.first.locator("a")).to_have_attribute("href", "https://www.youtube.com/@NASA")
     page.locator("#later").tap()
     expect(link).to_be_visible()
 

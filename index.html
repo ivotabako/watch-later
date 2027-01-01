@@ -4,6 +4,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'none'; object-src 'none'; base-uri 'none'" />
     <title>Later — Saved links</title>
     <meta name="color-scheme" content="only light" />
     <style>
@@ -525,6 +526,25 @@ footer a {
   #channel-list li > button { width: 36px; }
   #channel-list li > div button { margin-left: 0; }
 }
+
+#channel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 18px;
+}
+#channel-actions button {
+  background: #eae9e1;
+  min-height: 42px;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+#channel-actions button:hover { background: #deddd3; }
+#channel-actions #wipe { background: transparent; color: #a43828; margin-left: auto; }
+@media (max-width: 550px) {
+  #channel-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  #channel-actions #wipe { margin: 0; }
+}
 </style>
   </head>
   <body>
@@ -663,6 +683,13 @@ footer a {
       <section id="favorites" hidden>
         <div class="row"><h2>My channels <b id="total"></b></h2></div>
         <p id="hint">Paste a YouTube channel link like youtube.com/@TED to get started.</p>
+        <div id="channel-actions" role="group" aria-label="Manage both channel lists">
+          <button id="defaults">Import default</button>
+          <button id="import">Import</button>
+          <button id="export">Export</button>
+          <button id="wipe">Clear all channels</button>
+        </div>
+        <input hidden type="file" id="channel-file" accept=".json,application/json" />
         <ol id="channel-list"></ol>
       </section>
       <footer>
@@ -702,7 +729,7 @@ footer a {
         </section>
         <p class="copyright">
           © Ivaylo Tabakov · All rights reserved
-          <span class="release">v1.7</span>
+          <span class="release">v1.8</span>
         </p>
       </footer>
     </main>
@@ -723,6 +750,14 @@ footer a {
       <div>
         <button id="keep" autofocus>Cancel</button>
         <button class="primary" id="remove-channel">Remove</button>
+      </div>
+    </dialog>
+    <dialog id="wipe-dialog" aria-labelledby="wipe-title">
+      <h2 id="wipe-title">Clear all channels?</h2>
+      <p>This removes every channel in Work and Fun. Your Watch later queue stays intact. Export first if you want a backup.</p>
+      <div>
+        <button id="cancel-wipe" autofocus>Cancel</button>
+        <button id="confirm-wipe" class="primary">Clear both lists</button>
       </div>
     </dialog>
     <div id="notice" role="status"></div>
@@ -751,6 +786,9 @@ footer a {
     </template>
     <script>
 (() => {
+  // defaults/channels.json
+  var channels_default = { version: 1, work: [], fun: [] };
+
   // src/channel.js
   var CHANNEL_KEY = "later.channels.v1";
   function parseChannel(value) {
@@ -773,6 +811,37 @@ footer a {
   }
   function channelKey(url) {
     return url.includes("/channel/") ? url : url.toLowerCase();
+  }
+
+  // src/transfer.js
+  function exportChannels(channels2) {
+    const file = { version: 1, work: [], fun: [] };
+    for (const item of channels2) {
+      file[item.category === "Fun" ? "fun" : "work"].push(item.url);
+    }
+    return JSON.stringify(file, null, 2) + "\n";
+  }
+  function mergeChannels(existing, file) {
+    if ((file == null ? void 0 : file.version) !== 1 || !Array.isArray(file.work) || !Array.isArray(file.fun)) {
+      throw new Error("Unsupported channel file");
+    }
+    const seen = new Set(existing.map((c) => channelKey(c.url)));
+    const next = existing.slice();
+    let skipped = 0;
+    for (const category2 of ["Work", "Fun"]) {
+      for (const url of file[category2.toLowerCase()]) {
+        const item = typeof url === "string" && parseChannel(url);
+        if (!item) throw new Error("Invalid channel");
+        const key = channelKey(item.url);
+        if (seen.has(key)) {
+          skipped++;
+          continue;
+        }
+        seen.add(key);
+        next.push({ ...item, category: category2 });
+      }
+    }
+    return { next, skipped };
   }
 
   // src/share.js
@@ -1096,6 +1165,7 @@ footer a {
     notice.replaceChildren();
     if (open) {
       failedProfiles.clear();
+      refreshed.clear();
       loadChannels();
     } else refreshQueue();
   }
@@ -1109,11 +1179,13 @@ footer a {
       })) {
         throw new Error("Invalid channel");
       }
+      byId("channel-actions").hidden = false;
       channels = saved;
       form.querySelector("[type=submit]").disabled = false;
       renderChannels();
     } catch (e) {
       form.querySelector("[type=submit]").disabled = true;
+      byId("channel-actions").hidden = true;
       channels = [];
       list.replaceChildren();
       byId("total").textContent = "";
@@ -1144,6 +1216,7 @@ footer a {
       showNotice("Saved to " + category);
     }
   }
+  var refreshed = /* @__PURE__ */ new Set();
   var lookingUp = /* @__PURE__ */ new Set();
   var failedProfiles = /* @__PURE__ */ new Set();
   async function lookup(url) {
@@ -1182,7 +1255,13 @@ footer a {
       img.src = fallback;
     }
     if (/^https:\/\/(yt3\.ggpht\.com|yt3\.googleusercontent\.com)\//.test(item.image)) {
-      img.onerror = useFallback;
+      img.onerror = () => {
+        if (isAndroidApp && img.isConnected && !refreshed.has(item.url)) {
+          refreshed.add(item.url);
+          lookup(item.url);
+        }
+        useFallback();
+      };
       img.src = item.image;
     } else if (isAndroidApp && !failedProfiles.has(item.url)) {
       lookup(item.url);
@@ -1251,6 +1330,8 @@ footer a {
     return row;
   }
   function renderChannels() {
+    byId("wipe").disabled = !channels.length;
+    byId("export").disabled = !channels.length;
     const visible = channels.filter((item) => categoryOf(item) === category);
     byId("total").textContent = visible.length;
     byId("hint").hidden = visible.length > 0;
@@ -1266,9 +1347,70 @@ footer a {
   window.addEventListener("storage", (event) => {
     if (channelsVisible && (event.key === null || event.key === CHANNEL_KEY)) {
       deletion.close();
+      byId("wipe-dialog").close();
       loadChannels();
     }
   });
+  var picker = byId("channel-file");
+  var wipeDialog = byId("wipe-dialog");
+  var nativeFiles = isAndroidApp && window.LaterFiles;
+  function importLists(file) {
+    if (!channelsVisible || byId("channel-actions").hidden) return;
+    try {
+      const { next, skipped } = mergeChannels(channels, file);
+      const added = next.length - channels.length;
+      if (!added) return showNotice(skipped ? "All channels already saved" : "No channels in this file");
+      const first = next[channels.length];
+      if (saveChannels(next)) {
+        if (!next.some((item) => categoryOf(item) === category)) selectCategory(first.category);
+        showNotice("Added " + added + " \xB7 Skipped " + skipped + " duplicates");
+      }
+    } catch (e) {
+      showNotice("Invalid channel file. No channels imported.");
+    }
+  }
+  function readChannels(text) {
+    try {
+      importLists(JSON.parse(text.replace(/^\uFEFF/, "")));
+    } catch (e) {
+      showNotice("Choose a Later channels JSON file.");
+    }
+  }
+  byId("defaults").onclick = () => {
+    if (!channels_default.work.length && !channels_default.fun.length) return showNotice("No default channels bundled yet.");
+    importLists(channels_default);
+  };
+  byId("import").onclick = () => {
+    if (nativeFiles) nativeFiles.open();
+    else picker.click();
+  };
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    picker.value = "";
+    if (!file) return;
+    if (file.size > 5242880) return showNotice("Choose a file up to 5 MB.");
+    try {
+      readChannels(await file.text());
+    } catch (e) {
+      showNotice("Could not read the file.");
+    }
+  };
+  if (nativeFiles) window.receiveChannels = readChannels;
+  byId("export").onclick = () => {
+    const text = exportChannels(channels);
+    if (nativeFiles) return nativeFiles.save(text);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    a.download = "later-channels.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3e4);
+  };
+  byId("wipe").onclick = () => wipeDialog.showModal();
+  byId("cancel-wipe").onclick = () => wipeDialog.close();
+  byId("confirm-wipe").onclick = () => {
+    wipeDialog.close();
+    if (saveChannels([])) showNotice("Work and Fun cleared");
+  };
 })();
 </script>
   </body>

@@ -20,6 +20,26 @@ app when opening links. The website and Android fallback request logos from
 Unavatar using only the public handle or channel identifier, with no referrer.
 Categories and list order stay local. An initial appears if the image is unavailable.
 
+## Share or restore channels
+
+Export saves both lists in display order to `later-channels.json`. The file
+contains only YouTube URLs. It excludes the Watch later queue and cached logos.
+Import accepts a Later JSON file up to 5 MB. It appends new channels, skipping
+duplicates in either category. Invalid files leave both lists unchanged.
+To replace both lists, export a backup first, then confirm Clear all channels
+and import the desired file.
+
+New installations start empty. Import default uses [defaults/channels.json](defaults/channels.json)
+bundled at build time. It works offline and never downloads the list from GitHub.
+To provide defaults, replace that file with an export, rebuild the page and APK,
+and verify that the exported URLs are intended for public distribution.
+
+```json
+{"version":1,"work":[],"fun":[]}
+```
+
+Android uses the system document picker. The browser uses a file input and download.
+
 ## Run locally
 
 Install Node.js 20+, then run `npm ci` and `npm run build` after source changes.
@@ -89,6 +109,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `1bc986aad76d06321f3d4619e5ed2abe1c636c2b60c42913f3b56a3e315a9c06`
+APK SHA-256: `22aa450313ecc7788eea4dd35a9d89e93b006d49818968bade4fc49c75057399`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`
