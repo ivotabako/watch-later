@@ -34,7 +34,7 @@ final class ChannelProfile {
         try {
             if (isChannel(url)) {
                 connection = (HttpURLConnection) new URL(Uri.encode(url, ":/@")).openConnection();
-                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36");
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36");
                 connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(5000);
                 connection.setReadTimeout(5000);

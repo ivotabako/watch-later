@@ -1,6 +1,7 @@
 package io.github.ivotabako.later;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
@@ -9,6 +10,14 @@ import android.webkit.WebView;
 import android.widget.FrameLayout;
 
 public final class MainActivity extends Activity {
+    private ChannelFiles files;
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        files.result(request, result, data);
+    }
+
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -20,6 +29,8 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
         browser.setWebViewClient(new LocalContentClient(this));
+        files = new ChannelFiles(this, browser);
+        browser.addJavascriptInterface(files, "LaterFiles");
 
         FrameLayout frame = new FrameLayout(this);
         frame.addView(browser);

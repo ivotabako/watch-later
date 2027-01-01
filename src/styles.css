@@ -516,3 +516,22 @@ footer a {
   #channel-list li > button { width: 36px; }
   #channel-list li > div button { margin-left: 0; }
 }
+
+#channel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 18px;
+}
+#channel-actions button {
+  background: #eae9e1;
+  min-height: 42px;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+#channel-actions button:hover { background: #deddd3; }
+#channel-actions #wipe { background: transparent; color: #a43828; margin-left: auto; }
+@media (max-width: 550px) {
+  #channel-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  #channel-actions #wipe { margin: 0; }
+}
