@@ -9,13 +9,16 @@ GitHub Pages. Thumbnail requests go to YouTube and playback opens externally.
 
 ## Favorite channels
 
-Switch from Watch later to Channels and paste a YouTube channel URL or @handle.
-Use the arrows to reorder favorites. Removing a favorite requires confirmation.
-The ordered list lives in localStorage under `later.channels.v1`, separate from
-the queue. The web version displays the handle or URL identifier and an initial.
-Android requests the public channel name and image from YouTube when saving,
-and retries missing metadata on reopening Channels. It prefers the YouTube app
-for channel links and falls back to the default web handler.
+Open Channels, choose Work or Fun, then paste a YouTube channel URL or @handle.
+Favorites saved before 1.7 appear in Work in their original order. Each channel
+belongs to one category. Use Move to Fun or Move to Work to transfer it.
+The arrows reorder the selected list. Removing a favorite requires confirmation.
+Both lists use `later.channels.v1` in localStorage, separate from the queue.
+
+Android requests the channel name and image from YouTube and prefers the YouTube
+app when opening links. The website and Android fallback request logos from
+Unavatar using only the public handle or channel identifier, with no referrer.
+Categories and list order stay local. An initial appears if the image is unavailable.
 
 ## Run locally
 
@@ -86,6 +89,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `5e24878457099d6b4f822dd8d4da63da9d5c3f549aada10946f6a431128bd7d2`
+APK SHA-256: `1bc986aad76d06321f3d4619e5ed2abe1c636c2b60c42913f3b56a3e315a9c06`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`

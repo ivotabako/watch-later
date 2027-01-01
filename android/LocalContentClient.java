@@ -38,6 +38,7 @@ final class LocalContentClient extends WebViewClient {
         }
         if (!request.isForMainFrame() && "https".equals(uri.getScheme())
                 && ("i.ytimg.com".equals(uri.getHost())
+                    || ("unavatar.io".equals(uri.getHost()) && uri.getPath().startsWith("/youtube/"))
                     || "yt3.ggpht.com".equals(uri.getHost())
                     || "yt3.googleusercontent.com".equals(uri.getHost()))) {
             return null; // Only thumbnails may use the network inside the WebView.

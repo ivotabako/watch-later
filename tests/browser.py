@@ -27,6 +27,8 @@ def exercise(browser, android, width):
 
     def serve(route):
         url = route.request.url
+        if url.startswith(("https://unavatar.io/youtube/", "https://yt3.ggpht.com/")):
+            return route.fulfill(content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="32"/></svg>')
         if not url.startswith(origin + "/"):
             return route.abort()
         path = url[len(origin) + 1:]
@@ -83,11 +85,27 @@ def exercise(browser, android, width):
     expect(rows).to_have_count(2)
     if android:
         expect(rows.last.locator("a")).to_contain_text("TED Talks")
-    rows.first.locator("button").nth(1).tap()
+    expect(rows.first.locator("img")).to_have_attribute("src", "https://unavatar.io/youtube/NASA?fallback=false")
+    page.wait_for_function("document.querySelector('#channel-list img')?.naturalWidth === 64")
+    rows.first.locator(":scope > button").nth(1).tap()
     page.reload()
     page.locator("#channels").tap()
     expect(rows.first.locator("a")).to_have_attribute("href", "https://www.youtube.com/@TED")
     assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+    rows.first.get_by_text("Move to Fun").tap()
+    expect(rows).to_have_count(1)
+    page.locator("#fun").tap()
+    expect(rows.first.locator("a")).to_have_attribute("href", "https://www.youtube.com/@TED")
+    field.fill("@Space")
+    field.press("Enter")
+    expect(rows).to_have_count(2)
+    rows.first.locator(":scope > button").nth(1).tap()
+    page.reload()
+    page.locator("#channels").tap()
+    expect(rows).to_have_count(1)
+    expect(rows.first.locator("a")).to_have_attribute("href", "https://www.youtube.com/@NASA")
+    page.locator("#fun").tap()
+    expect(rows.first.locator("a")).to_have_attribute("href", "https://www.youtube.com/@TED")
     rows.first.locator("button").last.tap()
     page.locator("#keep").tap()
     expect(rows).to_have_count(2)

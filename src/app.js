@@ -177,12 +177,24 @@ const deletion = byId("delete-channel");
 const list = byId("channel-list");
 let channelsVisible = false;
 let channels = [];
+let category = "Work";
+const categoryOf = item => item.category === "Fun" ? "Fun" : "Work";
+function selectCategory(value) {
+  category = value;
+  byId("work").setAttribute("aria-pressed", String(value === "Work"));
+  byId("fun").setAttribute("aria-pressed", String(value === "Fun"));
+  notice.replaceChildren();
+  renderChannels();
+}
+byId("work").onclick = () => selectCategory("Work");
+byId("fun").onclick = () => selectCategory("Fun");
 let pendingUrl;
 let draft = "";
 
 function switchView(open) {
   if (channelsVisible === open) return;
   channelsVisible = open;
+  byId("categories").hidden = !open;
   [draft, input.value] = [input.value, draft];
   byId("later").setAttribute("aria-pressed", String(!open));
   byId("channels").setAttribute("aria-pressed", String(open));
@@ -195,12 +207,8 @@ function switchView(open) {
   clearTimeout(noticeTimer);
   notice.replaceChildren();
   if (open) {
+    failedProfiles.clear();
     loadChannels();
-    if (isAndroidApp) {
-      for (const item of channels) {
-        if (item.image === undefined) lookup(item.url);
-      }
-    }
   } else refreshQueue();
 }
 
@@ -237,37 +245,69 @@ function saveChannels(next) {
 function addChannel() {
   const item = parseChannel(input.value);
   if (!item) return showNotice("Enter a channel link like youtube.com/@TED.");
-  if (channels.some(c => channelKey(c.url) === channelKey(item.url))) {
-    return showNotice("Already in your channels");
+  item.category = category;
+  const existing = channels.find(c => channelKey(c.url) === channelKey(item.url));
+  if (existing) {
+    return showNotice("Already in " + categoryOf(existing));
   }
   if (saveChannels([item, ...channels])) {
     input.value = "";
-    showNotice("Channel saved");
-    if (isAndroidApp) lookup(item.url);
+    showNotice("Saved to " + category);
+
   }
 }
 
 // Never delay an offline save or restore a channel removed during a lookup.
 const lookingUp = new Set();
+const failedProfiles = new Set();
 async function lookup(url) {
   if (lookingUp.has(url)) return;
   lookingUp.add(url);
   try {
     const response = await fetch("/profile?url=" + encodeURIComponent(url));
     const { name, image } = await response.json();
-    if (!name || !channelsVisible) return;
+    if (!image) failedProfiles.add(url);
+    if (!name && !image) {
+      if (channelsVisible) renderChannels();
+      return;
+    }
+    if (!channelsVisible) return;
     const current = JSON.parse(localStorage.getItem(CHANNEL_KEY) ?? "[]");
     if (current.some(c => c.url === url)) {
-      saveChannels(current.map(c => c.url === url ? { url, name, image } : c));
+      saveChannels(current.map(c => c.url === url ? { ...c, name: name || c.name, image: image || c.image } : c));
     }
   } catch {
-    // The handle and initial remain usable without YouTube metadata.
+    failedProfiles.add(url);
+    if (channelsVisible) renderChannels();
   } finally {
     lookingUp.delete(url);
   }
 }
 
-function channelRow(item, index) {
+function channelLogo(item) {
+  const img = new Image();
+  img.alt = "";
+  img.referrerPolicy = "no-referrer";
+  img.loading = "lazy";
+  const handle = item.url.split("/").pop().replace(/^@/, "");
+  const fallback = "https://unavatar.io/youtube/" + encodeURIComponent(handle) + "?fallback=false";
+  function useFallback() {
+    img.onerror = () => img.remove();
+    img.src = fallback;
+  }
+  if (/^https:\/\/(yt3\.ggpht\.com|yt3\.googleusercontent\.com)\//.test(item.image)) {
+    img.onerror = useFallback;
+    img.src = item.image;
+  } else if (isAndroidApp && !failedProfiles.has(item.url)) {
+    lookup(item.url);
+    return null;
+  } else {
+    useFallback();
+  }
+  return img;
+}
+
+function channelRow(item, index, visible) {
   const row = document.createElement("li");
   const link = document.createElement("a");
   link.href = item.url;
@@ -279,30 +319,36 @@ function channelRow(item, index) {
   avatar.className = "avatar";
   avatar.setAttribute("aria-hidden", "true");
   avatar.textContent = item.name.replace(/^@/, "").slice(0, 1).toUpperCase();
-  if (/^https:\/\/(yt3\.ggpht\.com|yt3\.googleusercontent\.com)\//.test(item.image)) {
-    const img = new Image();
-    img.alt = "";
-    img.referrerPolicy = "no-referrer";
-    img.onerror = () => img.remove();
-    img.src = item.image;
-    avatar.append(img);
-  }
+  const logo = channelLogo(item);
+  if (logo) avatar.append(logo);
   link.append(avatar, item.name);
-  row.append(link);
+  const details = document.createElement("div");
+  const move = document.createElement("button");
+  const destination = category === "Work" ? "Fun" : "Work";
+  move.textContent = "Move to " + destination;
+  move.setAttribute("aria-label", "Move " + item.name + " to " + destination);
+  move.onclick = () => {
+    const next = [{ ...item, category: destination }, ...channels.filter(c => c !== item)];
+    if (saveChannels(next)) showNotice("Moved to " + destination);
+  };
+  details.append(link, move);
+  row.append(details);
   for (const delta of [-1, 1]) {
     const button = document.createElement("button");
     const target = index + delta;
     button.textContent = delta < 0 ? "↑" : "↓";
     button.title = "Move " + item.name + (delta < 0 ? " up" : " down");
     button.setAttribute("aria-label", button.title);
-    button.disabled = !channels[target];
+    button.disabled = !visible[target];
     button.onclick = () => {
       const next = channels.slice();
-      [next[index], next[target]] = [next[target], next[index]];
+      const a = next.indexOf(item);
+      const b = next.indexOf(visible[target]);
+      [next[a], next[b]] = [next[b], next[a]];
       if (saveChannels(next)) {
         const moved = list.children[target];
         const control = moved.children[delta < 0 ? 1 : 2];
-        (control.disabled ? moved.querySelector("button:enabled") : control).focus();
+        (control.disabled ? moved.children[delta < 0 ? 2 : 1] : control).focus();
       }
     };
     row.append(button);
@@ -321,9 +367,10 @@ function channelRow(item, index) {
 }
 
 function renderChannels() {
-  byId("total").textContent = channels.length;
-  byId("hint").hidden = channels.length > 0;
-  list.replaceChildren(...channels.map(channelRow));
+  const visible = channels.filter(item => categoryOf(item) === category);
+  byId("total").textContent = visible.length;
+  byId("hint").hidden = visible.length > 0;
+  list.replaceChildren(...visible.map(channelRow));
 }
 
 byId("keep").onclick = () => deletion.close();

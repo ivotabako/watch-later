@@ -506,6 +506,25 @@ footer a {
 .avatar img { position: absolute; inset: 0; }
 #channel-list button { width: 42px; height: 44px; font-size: 20px; }
 #channel-list button:last-child { color: #a43828; }
+
+#categories { margin: 0 0 18px; width: 100%; }
+#categories button { flex: 1; }
+#categories [aria-pressed=true] { background: var(--ink); color: white; }
+#channel-list li > div { flex: 1; min-width: 0; }
+#channel-list li > div button {
+  width: auto;
+  height: 34px;
+  margin: -4px 0 -6px 50px;
+  font-size: 13px;
+  color: #56574e;
+  padding: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 390px) {
+  #channel-list li > button { width: 36px; }
+  #channel-list li > div button { margin-left: 0; }
+}
 </style>
   </head>
   <body>
@@ -553,6 +572,10 @@ footer a {
         <button id="channels" aria-pressed="false">Channels</button>
       </div>
       <h1>Save for later</h1>
+      <div id="categories" class="switch" role="group" aria-label="Channel category" hidden>
+        <button id="work" aria-pressed="true">Work</button>
+        <button id="fun" aria-pressed="false">Fun</button>
+      </div>
       <form id="add-link">
         <div class="link-entry">
           <label>
@@ -679,7 +702,7 @@ footer a {
         </section>
         <p class="copyright">
           © Ivaylo Tabakov · All rights reserved
-          <span class="release">v1.6</span>
+          <span class="release">v1.7</span>
         </p>
       </footer>
     </main>
@@ -1043,11 +1066,23 @@ footer a {
   var list = byId("channel-list");
   var channelsVisible = false;
   var channels = [];
+  var category = "Work";
+  var categoryOf = (item) => item.category === "Fun" ? "Fun" : "Work";
+  function selectCategory(value) {
+    category = value;
+    byId("work").setAttribute("aria-pressed", String(value === "Work"));
+    byId("fun").setAttribute("aria-pressed", String(value === "Fun"));
+    notice.replaceChildren();
+    renderChannels();
+  }
+  byId("work").onclick = () => selectCategory("Work");
+  byId("fun").onclick = () => selectCategory("Fun");
   var pendingUrl;
   var draft = "";
   function switchView(open) {
     if (channelsVisible === open) return;
     channelsVisible = open;
+    byId("categories").hidden = !open;
     [draft, input.value] = [input.value, draft];
     byId("later").setAttribute("aria-pressed", String(!open));
     byId("channels").setAttribute("aria-pressed", String(open));
@@ -1060,12 +1095,8 @@ footer a {
     clearTimeout(noticeTimer);
     notice.replaceChildren();
     if (open) {
+      failedProfiles.clear();
       loadChannels();
-      if (isAndroidApp) {
-        for (const item of channels) {
-          if (item.image === void 0) lookup(item.url);
-        }
-      }
     } else refreshQueue();
   }
   function loadChannels() {
@@ -1103,16 +1134,18 @@ footer a {
   function addChannel() {
     const item = parseChannel(input.value);
     if (!item) return showNotice("Enter a channel link like youtube.com/@TED.");
-    if (channels.some((c) => channelKey(c.url) === channelKey(item.url))) {
-      return showNotice("Already in your channels");
+    item.category = category;
+    const existing = channels.find((c) => channelKey(c.url) === channelKey(item.url));
+    if (existing) {
+      return showNotice("Already in " + categoryOf(existing));
     }
     if (saveChannels([item, ...channels])) {
       input.value = "";
-      showNotice("Channel saved");
-      if (isAndroidApp) lookup(item.url);
+      showNotice("Saved to " + category);
     }
   }
   var lookingUp = /* @__PURE__ */ new Set();
+  var failedProfiles = /* @__PURE__ */ new Set();
   async function lookup(url) {
     var _a2;
     if (lookingUp.has(url)) return;
@@ -1120,17 +1153,46 @@ footer a {
     try {
       const response = await fetch("/profile?url=" + encodeURIComponent(url));
       const { name, image } = await response.json();
-      if (!name || !channelsVisible) return;
+      if (!image) failedProfiles.add(url);
+      if (!name && !image) {
+        if (channelsVisible) renderChannels();
+        return;
+      }
+      if (!channelsVisible) return;
       const current = JSON.parse((_a2 = localStorage.getItem(CHANNEL_KEY)) != null ? _a2 : "[]");
       if (current.some((c) => c.url === url)) {
-        saveChannels(current.map((c) => c.url === url ? { url, name, image } : c));
+        saveChannels(current.map((c) => c.url === url ? { ...c, name: name || c.name, image: image || c.image } : c));
       }
     } catch (e) {
+      failedProfiles.add(url);
+      if (channelsVisible) renderChannels();
     } finally {
       lookingUp.delete(url);
     }
   }
-  function channelRow(item, index) {
+  function channelLogo(item) {
+    const img = new Image();
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.loading = "lazy";
+    const handle = item.url.split("/").pop().replace(/^@/, "");
+    const fallback = "https://unavatar.io/youtube/" + encodeURIComponent(handle) + "?fallback=false";
+    function useFallback() {
+      img.onerror = () => img.remove();
+      img.src = fallback;
+    }
+    if (/^https:\/\/(yt3\.ggpht\.com|yt3\.googleusercontent\.com)\//.test(item.image)) {
+      img.onerror = useFallback;
+      img.src = item.image;
+    } else if (isAndroidApp && !failedProfiles.has(item.url)) {
+      lookup(item.url);
+      return null;
+    } else {
+      useFallback();
+    }
+    return img;
+  }
+  function channelRow(item, index, visible) {
     const row = document.createElement("li");
     const link = document.createElement("a");
     link.href = item.url;
@@ -1142,30 +1204,36 @@ footer a {
     avatar.className = "avatar";
     avatar.setAttribute("aria-hidden", "true");
     avatar.textContent = item.name.replace(/^@/, "").slice(0, 1).toUpperCase();
-    if (/^https:\/\/(yt3\.ggpht\.com|yt3\.googleusercontent\.com)\//.test(item.image)) {
-      const img = new Image();
-      img.alt = "";
-      img.referrerPolicy = "no-referrer";
-      img.onerror = () => img.remove();
-      img.src = item.image;
-      avatar.append(img);
-    }
+    const logo = channelLogo(item);
+    if (logo) avatar.append(logo);
     link.append(avatar, item.name);
-    row.append(link);
+    const details = document.createElement("div");
+    const move = document.createElement("button");
+    const destination2 = category === "Work" ? "Fun" : "Work";
+    move.textContent = "Move to " + destination2;
+    move.setAttribute("aria-label", "Move " + item.name + " to " + destination2);
+    move.onclick = () => {
+      const next = [{ ...item, category: destination2 }, ...channels.filter((c) => c !== item)];
+      if (saveChannels(next)) showNotice("Moved to " + destination2);
+    };
+    details.append(link, move);
+    row.append(details);
     for (const delta of [-1, 1]) {
       const button = document.createElement("button");
       const target = index + delta;
       button.textContent = delta < 0 ? "\u2191" : "\u2193";
       button.title = "Move " + item.name + (delta < 0 ? " up" : " down");
       button.setAttribute("aria-label", button.title);
-      button.disabled = !channels[target];
+      button.disabled = !visible[target];
       button.onclick = () => {
         const next = channels.slice();
-        [next[index], next[target]] = [next[target], next[index]];
+        const a = next.indexOf(item);
+        const b = next.indexOf(visible[target]);
+        [next[a], next[b]] = [next[b], next[a]];
         if (saveChannels(next)) {
           const moved = list.children[target];
           const control = moved.children[delta < 0 ? 1 : 2];
-          (control.disabled ? moved.querySelector("button:enabled") : control).focus();
+          (control.disabled ? moved.children[delta < 0 ? 2 : 1] : control).focus();
         }
       };
       row.append(button);
@@ -1183,9 +1251,10 @@ footer a {
     return row;
   }
   function renderChannels() {
-    byId("total").textContent = channels.length;
-    byId("hint").hidden = channels.length > 0;
-    list.replaceChildren(...channels.map(channelRow));
+    const visible = channels.filter((item) => categoryOf(item) === category);
+    byId("total").textContent = visible.length;
+    byId("hint").hidden = visible.length > 0;
+    list.replaceChildren(...visible.map(channelRow));
   }
   byId("keep").onclick = () => deletion.close();
   byId("remove-channel").onclick = () => {
