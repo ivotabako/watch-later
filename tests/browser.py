@@ -30,6 +30,8 @@ def exercise(browser, android, width):
         if not url.startswith(origin + "/"):
             return route.abort()
         path = url[len(origin) + 1:]
+        if android and path.startswith("profile?") and "TED" in path:
+            return route.fulfill(json={"name": "TED Talks", "image": "https://yt3.ggpht.com/test"})
         if path != "index.html":
             return route.abort()
         source = (ROOT / path).read_bytes()
@@ -70,6 +72,30 @@ def exercise(browser, android, width):
     expect(link).to_have_attribute("href", "https://youtu.be/" + VIDEO_ID + "?t=30")
     assert link.get_attribute("target") == (None if android else "_blank")
     assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+
+    field.fill("unfinished")
+    page.locator("#channels").tap()
+    expect(field).to_have_value("")
+    for handle in ["TED", "NASA", "ted"]:
+        field.fill("youtube.com/@" + handle + "/videos?si=x")
+        field.press("Enter")
+    rows = page.locator("#channel-list li")
+    expect(rows).to_have_count(2)
+    if android:
+        expect(rows.last.locator("a")).to_contain_text("TED Talks")
+    rows.first.locator("button").nth(1).tap()
+    page.reload()
+    page.locator("#channels").tap()
+    expect(rows.first.locator("a")).to_have_attribute("href", "https://www.youtube.com/@TED")
+    assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+    rows.first.locator("button").last.tap()
+    page.locator("#keep").tap()
+    expect(rows).to_have_count(2)
+    rows.first.locator("button").last.tap()
+    page.locator("#remove-channel").tap()
+    expect(rows).to_have_count(1)
+    page.locator("#later").tap()
+    expect(link).to_be_visible()
 
     document = "https://example.org/guide.pdf?lang=en#page=3"
     field.fill(document)

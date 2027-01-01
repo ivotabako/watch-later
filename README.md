@@ -1,11 +1,21 @@
 # Later
 
-[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android 1.5](https://ivotabako.github.io/watch-later/Later.apk)
+[Open Later](https://ivotabako.github.io/watch-later/) · [Download Android](https://ivotabako.github.io/watch-later/Later.apk)
 
 Later saves HTTP and HTTPS links. Click a link to open a new browser tab or
 an external Android app. Each installation has its own queue. Clearing
 site or app data removes that copy. The APK includes the UI and works without
 GitHub Pages. Thumbnail requests go to YouTube and playback opens externally.
+
+## Favorite channels
+
+Switch from Watch later to Channels and paste a YouTube channel URL or @handle.
+Use the arrows to reorder favorites. Removing a favorite requires confirmation.
+The ordered list lives in localStorage under `later.channels.v1`, separate from
+the queue. The web version displays the handle or URL identifier and an initial.
+Android requests the public channel name and image from YouTube when saving,
+and retries missing metadata on reopening Channels. It prefers the YouTube app
+for channel links and falls back to the default web handler.
 
 ## Run locally
 
@@ -23,6 +33,8 @@ Native paste remains available without clipboard permission.
 | --- | --- |
 | [src/page.html](src/page.html) | Page structure, dialog, and the template for a link card |
 | [src/styles.css](src/styles.css) | Palette, component styles, responsive layout |
+| [src/channel.js](src/channel.js) | Channel URL validation and duplicate keys |
+| [android/ChannelProfile.java](android/ChannelProfile.java) | Android YouTube profile lookup |
 | [src/link.js](src/link.js) | Web address validation, destinations and duplicate keys |
 | [src/video.js](src/video.js) | Supported link formats, validation, canonical playback and thumbnail URLs |
 | [src/queue.js](src/queue.js) | Storage format and immutable queue operations |
@@ -74,6 +86,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `eb9d877df9e18958d05ac27dcf14836e75a8c522606820e407b119bc5f0fb401`
+APK SHA-256: `5e24878457099d6b4f822dd8d4da63da9d5c3f549aada10946f6a431128bd7d2`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`

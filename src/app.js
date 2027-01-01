@@ -1,3 +1,4 @@
+import { CHANNEL_KEY, parseChannel, channelKey } from "./channel.js";
 import { setupSharing } from "./share.js";
 import { thumbnailUrl } from "./video.js";
 import { parseLink, destination, linkKey } from "./link.js";
@@ -97,6 +98,7 @@ function commit(next, message, { allowUndo = false } = {}) {
 
 function addLink(event) {
   event.preventDefault();
+  if (channelsVisible) return addChannel();
   const item = parseLink(input.value);
   if (!item) {
     showNotice("Enter a valid web address.");
@@ -131,7 +133,7 @@ async function pasteFromClipboard() {
 
 function pasteAnywhere(event) {
   // Preserve native selection and paste behavior inside the input.
-  if (event.target === input || confirmation.open) return;
+  if (event.target === input || document.querySelector("dialog[open]")) return;
   const text = event.clipboardData?.getData("text/plain");
   if (!text) return;
   event.preventDefault();
@@ -140,6 +142,7 @@ function pasteAnywhere(event) {
 }
 
 function syncOtherTab(event) {
+  if (channelsVisible) return;
   // A null key means another tab cleared all storage. In either case
   // invalidate pending actions that refer to the previous snapshot.
   if (event.key !== null && event.key !== QUEUE_KEY) return;
@@ -168,3 +171,171 @@ document.querySelector("#confirmClear").addEventListener("click", () => {
 });
 window.addEventListener("storage", syncOtherTab);
 refreshQueue();
+
+const byId = id => document.getElementById(id);
+const deletion = byId("delete-channel");
+const list = byId("channel-list");
+let channelsVisible = false;
+let channels = [];
+let pendingUrl;
+let draft = "";
+
+function switchView(open) {
+  if (channelsVisible === open) return;
+  channelsVisible = open;
+  [draft, input.value] = [input.value, draft];
+  byId("later").setAttribute("aria-pressed", String(!open));
+  byId("channels").setAttribute("aria-pressed", String(open));
+  byId("queue").hidden = open;
+  byId("favorites").hidden = !open;
+  document.querySelector("h1").textContent = open ? "Favorite channels" : "Save for later";
+  input.placeholder = open ? "Paste a YouTube channel link" : "Paste a link";
+  input.setAttribute("aria-label", open ? "YouTube channel URL" : "Web address");
+  byId("action").textContent = open ? "Add channel" : "Add link";
+  clearTimeout(noticeTimer);
+  notice.replaceChildren();
+  if (open) {
+    loadChannels();
+    if (isAndroidApp) {
+      for (const item of channels) {
+        if (item.image === undefined) lookup(item.url);
+      }
+    }
+  } else refreshQueue();
+}
+
+function loadChannels() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHANNEL_KEY) ?? "[]");
+    if (!saved.every(c => c.url && parseChannel(c.url)?.url === c.url && typeof c.name === "string")) {
+      throw new Error("Invalid channel");
+    }
+    channels = saved;
+    form.querySelector("[type=submit]").disabled = false;
+    renderChannels();
+  } catch {
+    form.querySelector("[type=submit]").disabled = true;
+    channels = [];
+    list.replaceChildren();
+    byId("total").textContent = "";
+    showNotice("Cannot read channels. Check browser storage.");
+  }
+}
+
+function saveChannels(next) {
+  try {
+    localStorage.setItem(CHANNEL_KEY, JSON.stringify(next));
+  } catch {
+    showNotice("Could not save channels. Check browser storage.");
+    return false;
+  }
+  channels = next;
+  renderChannels();
+  return true;
+}
+
+function addChannel() {
+  const item = parseChannel(input.value);
+  if (!item) return showNotice("Enter a channel link like youtube.com/@TED.");
+  if (channels.some(c => channelKey(c.url) === channelKey(item.url))) {
+    return showNotice("Already in your channels");
+  }
+  if (saveChannels([item, ...channels])) {
+    input.value = "";
+    showNotice("Channel saved");
+    if (isAndroidApp) lookup(item.url);
+  }
+}
+
+// Never delay an offline save or restore a channel removed during a lookup.
+const lookingUp = new Set();
+async function lookup(url) {
+  if (lookingUp.has(url)) return;
+  lookingUp.add(url);
+  try {
+    const response = await fetch("/profile?url=" + encodeURIComponent(url));
+    const { name, image } = await response.json();
+    if (!name || !channelsVisible) return;
+    const current = JSON.parse(localStorage.getItem(CHANNEL_KEY) ?? "[]");
+    if (current.some(c => c.url === url)) {
+      saveChannels(current.map(c => c.url === url ? { url, name, image } : c));
+    }
+  } catch {
+    // The handle and initial remain usable without YouTube metadata.
+  } finally {
+    lookingUp.delete(url);
+  }
+}
+
+function channelRow(item, index) {
+  const row = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = item.url;
+  if (!isAndroidApp) {
+    link.target = "_blank";
+    link.rel = "noopener";
+  }
+  const avatar = document.createElement("span");
+  avatar.className = "avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = item.name.replace(/^@/, "").slice(0, 1).toUpperCase();
+  if (/^https:\/\/(yt3\.ggpht\.com|yt3\.googleusercontent\.com)\//.test(item.image)) {
+    const img = new Image();
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => img.remove();
+    img.src = item.image;
+    avatar.append(img);
+  }
+  link.append(avatar, item.name);
+  row.append(link);
+  for (const delta of [-1, 1]) {
+    const button = document.createElement("button");
+    const target = index + delta;
+    button.textContent = delta < 0 ? "↑" : "↓";
+    button.title = "Move " + item.name + (delta < 0 ? " up" : " down");
+    button.setAttribute("aria-label", button.title);
+    button.disabled = !channels[target];
+    button.onclick = () => {
+      const next = channels.slice();
+      [next[index], next[target]] = [next[target], next[index]];
+      if (saveChannels(next)) {
+        const moved = list.children[target];
+        const control = moved.children[delta < 0 ? 1 : 2];
+        (control.disabled ? moved.querySelector("button:enabled") : control).focus();
+      }
+    };
+    row.append(button);
+  }
+  const remove = document.createElement("button");
+  remove.append(clearButton.querySelector("svg").cloneNode(true));
+  remove.title = "Remove " + item.name;
+  remove.setAttribute("aria-label", remove.title);
+  remove.onclick = () => {
+    pendingUrl = item.url;
+    deletion.querySelector("p").textContent = "Remove " + item.name + " from your favorites?";
+    deletion.showModal();
+  };
+  row.append(remove);
+  return row;
+}
+
+function renderChannels() {
+  byId("total").textContent = channels.length;
+  byId("hint").hidden = channels.length > 0;
+  list.replaceChildren(...channels.map(channelRow));
+}
+
+byId("keep").onclick = () => deletion.close();
+byId("remove-channel").onclick = () => {
+  deletion.close();
+  if (saveChannels(channels.filter(c => c.url !== pendingUrl))) showNotice("Channel removed");
+};
+byId("later").onclick = () => switchView(false);
+byId("channels").onclick = () => switchView(true);
+window.addEventListener("storage", event => {
+  if (channelsVisible && (event.key === null || event.key === CHANNEL_KEY)) {
+    deletion.close();
+    loadChannels();
+  }
+});
