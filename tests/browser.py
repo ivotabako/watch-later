@@ -171,6 +171,20 @@ def exercise(browser, android, width):
     page.reload()
     expect(page.locator("#count")).to_have_text("0")
     assert page.evaluate("localStorage.getItem('later.youtube.v1')") == "[]"
+    # Simulate a fresh installation with external requests blocked.
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.route("**/*", lambda route: route.abort())
+    page.locator("#channels").tap()
+    expect(rows).to_have_count(0)
+    assert page.evaluate("localStorage.getItem('later.channels.v1')") is None
+    defaults = json.loads((ROOT / "defaults/channels.json").read_text())
+    for _ in range(2):
+        page.locator("#defaults").tap()
+        saved = json.loads(page.evaluate("localStorage.getItem('later.channels.v1')"))
+        assert len(saved) == len(defaults["work"]) + len(defaults["fun"])
+        for category in ("Work", "Fun"):
+            assert [c["url"] for c in saved if c["category"] == category] == defaults[category.lower()]
     assert not errors, errors
     context.close()
 

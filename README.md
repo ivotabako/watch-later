@@ -31,7 +31,7 @@ and import the desired file.
 
 New installations start empty. Import default uses [defaults/channels.json](defaults/channels.json)
 bundled at build time. It works offline and never downloads the list from GitHub.
-To provide defaults, replace that file with an export, rebuild the page and APK,
+To update the defaults, replace that file with an export, rebuild the page and APK,
 and verify that the exported URLs are intended for public distribution.
 
 ```json
@@ -109,6 +109,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `22aa450313ecc7788eea4dd35a9d89e93b006d49818968bade4fc49c75057399`
+APK SHA-256: `e9e00ae9bd2a9ec915833cecc30f819e609a8c8cff675d4b4f99fac6d22218d2`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`
