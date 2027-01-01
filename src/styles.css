@@ -535,3 +535,60 @@ footer a {
   #channel-actions { display: grid; grid-template-columns: 1fr 1fr; }
   #channel-actions #wipe { margin: 0; }
 }
+
+.preferences { display: flex; gap: 6px; }
+.preferences button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-size: 14px;
+}
+#theme { font: 26px/1 sans-serif; }
+.preferences button:hover { border-color: #b48a19; }
+:root { color-scheme: light; }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --ink: #f5f4ec;
+  --border: #484a47;
+  --panel: #242624;
+  --control: #353834;
+  --muted: #c4c6bc;
+}
+[data-theme=dark] body { background: #161816; }
+[data-theme=dark] :is(form, .link-card, .empty, dialog, #channel-list li, .preferences button) {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--ink);
+}
+[data-theme=dark] :is(small, .tools, p, label, #download-page, .copyright, #channel-list li > div button) {
+  color: var(--muted);
+}
+[data-theme=dark] input::placeholder { color: #b7bab1; }
+[data-theme=dark] :is(.switch, .release, #count, #total, #paste, #channel-actions button, img) {
+  background: var(--control);
+}
+[data-theme=dark] :is(.primary, #copy-download, strong i, .avatar, .switch [aria-pressed=true], .download:hover) {
+  color: #20211e;
+}
+[data-theme=dark] #categories [aria-pressed=true] { color: #20211e; }
+[data-theme=dark] :is(#channel-actions #wipe, #channel-list li > button:last-child, .link-card button:hover) { color: #ff998d; }
+[data-theme=dark] #notice { background: #373a35; border: 1px solid var(--border); }
+[data-theme=dark] dialog::backdrop { background: #000a; }
+[data-theme=dark] button:hover { box-shadow: inset 0 0 0 1px #999; }
+#channel-actions button, dialog button, #copy-download { white-space: normal; }
+@media (max-width: 760px) {
+  header { flex-wrap: wrap; }
+  header small { order: 3; flex-basis: 100%; }
+  .preferences { margin-left: auto; }
+  .download { margin-left: 0; }
+}
+@media (max-width: 450px) {
+  header { gap: 8px; }
+  header small { flex: 1; }
+  .download { order: 4; font-size: 12px; padding: 8px; }
+  .preferences { margin-left: auto; }
+  header::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+  .row { flex-wrap: wrap; }
+}

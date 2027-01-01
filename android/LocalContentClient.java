@@ -8,7 +8,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
 
 import java.io.IOException;
 
@@ -78,8 +77,7 @@ final class LocalContentClient extends WebViewClient {
             try {
                 activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
             } catch (ActivityNotFoundException missing) {
-                Toast.makeText(activity, "Install a browser to open links.",
-                               Toast.LENGTH_LONG).show();
+                view.evaluateJavascript("window.laterMessage('Install a browser to open links.')", null);
             }
         }
         return true;

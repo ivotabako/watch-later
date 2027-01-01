@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta http-equiv="Content-Security-Policy" content="frame-src 'none'; object-src 'none'; base-uri 'none'" />
     <title>Later — Saved links</title>
-    <meta name="color-scheme" content="only light" />
+    <meta name="color-scheme" content="light dark" />
     <style>
 :root {
   --accent: #ffcf42;
@@ -545,6 +545,63 @@ footer a {
   #channel-actions { display: grid; grid-template-columns: 1fr 1fr; }
   #channel-actions #wipe { margin: 0; }
 }
+
+.preferences { display: flex; gap: 6px; }
+.preferences button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-size: 14px;
+}
+#theme { font: 26px/1 sans-serif; }
+.preferences button:hover { border-color: #b48a19; }
+:root { color-scheme: light; }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --ink: #f5f4ec;
+  --border: #484a47;
+  --panel: #242624;
+  --control: #353834;
+  --muted: #c4c6bc;
+}
+[data-theme=dark] body { background: #161816; }
+[data-theme=dark] :is(form, .link-card, .empty, dialog, #channel-list li, .preferences button) {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--ink);
+}
+[data-theme=dark] :is(small, .tools, p, label, #download-page, .copyright, #channel-list li > div button) {
+  color: var(--muted);
+}
+[data-theme=dark] input::placeholder { color: #b7bab1; }
+[data-theme=dark] :is(.switch, .release, #count, #total, #paste, #channel-actions button, img) {
+  background: var(--control);
+}
+[data-theme=dark] :is(.primary, #copy-download, strong i, .avatar, .switch [aria-pressed=true], .download:hover) {
+  color: #20211e;
+}
+[data-theme=dark] #categories [aria-pressed=true] { color: #20211e; }
+[data-theme=dark] :is(#channel-actions #wipe, #channel-list li > button:last-child, .link-card button:hover) { color: #ff998d; }
+[data-theme=dark] #notice { background: #373a35; border: 1px solid var(--border); }
+[data-theme=dark] dialog::backdrop { background: #000a; }
+[data-theme=dark] button:hover { box-shadow: inset 0 0 0 1px #999; }
+#channel-actions button, dialog button, #copy-download { white-space: normal; }
+@media (max-width: 760px) {
+  header { flex-wrap: wrap; }
+  header small { order: 3; flex-basis: 100%; }
+  .preferences { margin-left: auto; }
+  .download { margin-left: 0; }
+}
+@media (max-width: 450px) {
+  header { gap: 8px; }
+  header small { flex: 1; }
+  .download { order: 4; font-size: 12px; padding: 8px; }
+  .preferences { margin-left: auto; }
+  header::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+  .row { flex-wrap: wrap; }
+}
 </style>
   </head>
   <body>
@@ -585,6 +642,10 @@ footer a {
         </svg>
         Android APK
       </a>
+      <div class="preferences">
+        <button id="theme" type="button"></button>
+        <button id="language" type="button"></button>
+      </div>
     </header>
     <main>
       <div class="switch" role="group" aria-label="View">
@@ -729,7 +790,7 @@ footer a {
         </section>
         <p class="copyright">
           © Ivaylo Tabakov · All rights reserved
-          <span class="release">v1.9</span>
+          <span class="release">v1.10</span>
         </p>
       </footer>
     </main>
@@ -786,6 +847,163 @@ footer a {
     </template>
     <script>
 (() => {
+  // src/preferences.js
+  var es = {
+    "Later \u2014 Saved links": "Later \u2014 Enlaces guardados",
+    "Saved in this": "Guardado en este",
+    browser: "navegador",
+    device: "dispositivo",
+    "browser.": "navegador.",
+    "device.": "dispositivo.",
+    "Android APK": "APK de Android",
+    View: "Vista",
+    "Watch later": "Ver m\xE1s tarde",
+    Channels: "Canales",
+    "Save for later": "Guardar para despu\xE9s",
+    "Channel category": "Categor\xEDa de canales",
+    Work: "Trabajo",
+    Fun: "Ocio",
+    "Web address": "Direcci\xF3n web",
+    "Paste a link": "Pega un enlace",
+    Paste: "Pegar",
+    "Add link": "A\xF1adir enlace",
+    "Your queue": "Tu lista",
+    "Clear all": "Borrar todo",
+    "Your queue is empty": "Tu lista est\xE1 vac\xEDa",
+    "Paste a link to a video, article or document above.": "Pega arriba un enlace a un v\xEDdeo, art\xEDculo o documento.",
+    "My channels": "Mis canales",
+    "Paste a YouTube channel link like youtube.com/@TED to get started.": "Para empezar, pega un enlace a un canal de YouTube como youtube.com/@TED.",
+    "Manage both channel lists": "Gestionar ambas listas de canales",
+    "Import default": "Importar predeterminados",
+    Import: "Importar",
+    Export: "Exportar",
+    "Clear all channels": "Borrar todos los canales",
+    "Download Later for Android \u2193": "Descargar Later para Android \u2193",
+    "Android 8+ \xB7 Standalone APK \xB7 Starts with a separate queue.": "Android 8 o posterior \xB7 APK independiente \xB7 Usa una lista propia.",
+    "Save links offline. Thumbnails and playback need internet.": "Guarda enlaces sin conexi\xF3n. Las miniaturas y la reproducci\xF3n requieren internet.",
+    "Share Later": "Compartir Later",
+    "Copy download link": "Copiar enlace de descarga",
+    "\xA9 Ivaylo Tabakov \xB7 All rights reserved": "\xA9 Ivaylo Tabakov \xB7 Todos los derechos reservados",
+    "Clear your queue?": "\xBFBorrar tu lista?",
+    "All saved links will be removed from this": "Se borrar\xE1n todos los enlaces guardados en este",
+    Cancel: "Cancelar",
+    "Remove channel?": "\xBFEliminar canal?",
+    Remove: "Eliminar",
+    "Clear all channels?": "\xBFBorrar todos los canales?",
+    "This removes every channel in Work and Fun. Your Watch later queue stays intact. Export first if you want a backup.": "Se borrar\xE1n todos los canales de Trabajo y Ocio. Tu lista Ver m\xE1s tarde se conservar\xE1. Exporta los canales antes si quieres una copia.",
+    "Clear both lists": "Borrar ambas listas",
+    "Watch on YouTube": "Ver en YouTube",
+    "Favorite channels": "Canales favoritos",
+    "Paste a YouTube channel link": "Pega el enlace de un canal",
+    "YouTube channel URL": "URL del canal de YouTube",
+    "Add channel": "A\xF1adir canal",
+    "Link copied!": "\xA1Enlace copiado!",
+    "Press and hold the link to copy it.": "Mant\xE9n pulsado el enlace para copiarlo.",
+    Undo: "Deshacer",
+    "Link removed": "Enlace eliminado",
+    "Link saved": "Enlace guardado",
+    "Queue restored": "Lista restaurada",
+    "Queue cleared": "Lista borrada",
+    "Enter a valid web address.": "Introduce una direcci\xF3n web v\xE1lida.",
+    "Already in your queue": "Ya est\xE1 en tu lista",
+    "Press and hold the link field, then choose Paste.": "Mant\xE9n pulsado el campo del enlace y elige Pegar.",
+    "Cannot read this queue. Check browser storage.": "No se puede leer la lista. Revisa el almacenamiento.",
+    "Could not save. Check browser storage.": "No se ha podido guardar. Revisa el almacenamiento.",
+    "Cannot read channels. Check browser storage.": "No se pueden leer los canales. Revisa el almacenamiento.",
+    "Could not save channels. Check browser storage.": "No se han podido guardar los canales. Revisa el almacenamiento.",
+    "Enter a channel link like youtube.com/@TED.": "Introduce un enlace de canal como youtube.com/@TED.",
+    "Already in %s": "Ya est\xE1 en %s",
+    "Saved to %s": "Guardado en %s",
+    "Move to %s": "Mover a %s",
+    "Moved to %s": "Movido a %s",
+    "Move %s to %s": "Mover %s a %s",
+    "Move %s up": "Subir %s",
+    "Move %s down": "Bajar %s",
+    "Remove %s": "Eliminar %s",
+    "Remove %s from your favorites?": "\xBFEliminar %s de tus favoritos?",
+    "Channel removed": "Canal eliminado",
+    "All channels already saved": "Todos los canales ya est\xE1n guardados",
+    "No channels in this file": "El archivo no contiene canales",
+    "Added %s \xB7 Skipped %s duplicates": "A\xF1adidos: %s \xB7 Duplicados omitidos: %s",
+    "Invalid channel file. No channels imported.": "Archivo no v\xE1lido. No se ha importado ning\xFAn canal.",
+    "Choose a Later channels JSON file.": "Elige un archivo JSON de canales de Later.",
+    "No default channels bundled yet.": "A\xFAn no hay canales predeterminados.",
+    "Choose a file up to 5 MB.": "Elige un archivo de hasta 5 MB.",
+    "Could not read the file.": "No se ha podido leer el archivo.",
+    "Work and Fun cleared": "Se han borrado los canales de Trabajo y Ocio",
+    "Switch to dark mode": "Activar modo oscuro",
+    "Switch to light mode": "Activar modo claro",
+    "Could not open the file picker.": "No se ha podido abrir el selector de archivos.",
+    "Please choose the file again.": "Vuelve a elegir el archivo.",
+    "Channels exported": "Canales exportados",
+    "Could not save channels.": "No se han podido guardar los canales.",
+    "Install a browser to open links.": "Instala un navegador para abrir enlaces."
+  };
+  function read(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+  function remember(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (e) {
+    }
+  }
+  var spanish = read("later.language") === "es";
+  var dark = read("later.theme") === "dark";
+  function t(key, ...values) {
+    const pattern = spanish && Object.prototype.hasOwnProperty.call(es, key) ? es[key] : key;
+    return pattern.replace(/%s/g, () => values.shift());
+  }
+  function setupPreferences(onLanguage) {
+    const theme = document.querySelector("#theme");
+    const language = document.querySelector("#language");
+    const bindings = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const original = node.data;
+      const key = original.trim();
+      if (Object.prototype.hasOwnProperty.call(es, key)) bindings.push(() => {
+        node.data = original.replace(key, t(key));
+      });
+    }
+    for (const element of document.querySelectorAll("[aria-label]")) {
+      const key = element.getAttribute("aria-label");
+      bindings.push(() => element.setAttribute("aria-label", t(key)));
+    }
+    function paint() {
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      theme.textContent = dark ? "\u2600" : "\u263E";
+      theme.title = t(dark ? "Switch to light mode" : "Switch to dark mode");
+      theme.setAttribute("aria-label", theme.title);
+    }
+    function translate() {
+      document.documentElement.lang = spanish ? "es" : "en";
+      document.title = t("Later \u2014 Saved links");
+      language.textContent = spanish ? "EN" : "ES";
+      language.title = spanish ? "Cambiar a ingl\xE9s" : "Switch to Spanish";
+      language.setAttribute("aria-label", language.title);
+      for (const bind of bindings) bind();
+      paint();
+      onLanguage();
+    }
+    theme.onclick = () => {
+      dark = !dark;
+      remember("later.theme", dark ? "dark" : "light");
+      paint();
+    };
+    language.onclick = () => {
+      spanish = !spanish;
+      remember("later.language", spanish ? "es" : "en");
+      translate();
+    };
+    translate();
+  }
+
   // defaults/channels.json
   var channels_default = {
     version: 1,
@@ -807,7 +1025,6 @@ footer a {
       "https://www.youtube.com/@atmoio"
     ],
     fun: [
-      "https://www.youtube.com/@militarysummary_ru",
       "https://www.youtube.com/@emilcosman90",
       "https://www.youtube.com/@judgingfreedom",
       "https://www.youtube.com/@neil-oliver",
@@ -918,7 +1135,7 @@ footer a {
           copied = copySelection(url);
         }
       }
-      result.textContent = copied ? "Link copied!" : "Press and hold the link to copy it.";
+      result.textContent = t(copied ? "Link copied!" : "Press and hold the link to copy it.");
       timer = setTimeout(() => {
         result.textContent = "";
       }, 4e3);
@@ -953,8 +1170,8 @@ footer a {
     const video = { id: extractId(url), t: TIMESTAMP.test(start) ? start : "" };
     return isVideo(video) ? video : null;
   }
-  function playbackUrl({ id, t }) {
-    return "https://youtu.be/" + id + (t ? "?t=" + t : "");
+  function playbackUrl({ id, t: t2 }) {
+    return "https://youtu.be/" + id + (t2 ? "?t=" + t2 : "");
   }
   function thumbnailUrl({ id }) {
     return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
@@ -1031,10 +1248,10 @@ footer a {
   var noticeTimer;
   function showNotice(message, undo) {
     clearTimeout(noticeTimer);
-    notice.textContent = message;
+    notice.textContent = t(message);
     if (undo) {
       const button = document.createElement("button");
-      button.textContent = "Undo";
+      button.textContent = t("Undo");
       button.addEventListener("click", undo);
       notice.append(button);
     }
@@ -1055,10 +1272,11 @@ footer a {
       host.textContent = new URL(url).host + " \u2197";
       address.replaceChildren(host, document.createTextNode(url));
     } else {
+      card.querySelector("img").alt = t("Watch on YouTube");
       card.querySelector("img").src = thumbnailUrl(item);
     }
     const remove = card.querySelector("button");
-    remove.title = "Remove " + linkKey(item);
+    remove.title = t("Remove %s", linkKey(item));
     remove.setAttribute("aria-label", remove.title);
     remove.addEventListener("click", () => {
       commit(removeLink(items, linkKey(item)), "Link removed", { allowUndo: true });
@@ -1078,7 +1296,7 @@ footer a {
       form.querySelector("[type=submit]").disabled = true;
       clearButton.disabled = true;
       grid.replaceChildren();
-      notice.textContent = "Cannot read this queue. Check browser storage.";
+      notice.textContent = t("Cannot read this queue. Check browser storage.");
       return;
     }
     form.querySelector("[type=submit]").disabled = false;
@@ -1164,7 +1382,6 @@ footer a {
     commit([], "Queue cleared", { allowUndo: true });
   });
   window.addEventListener("storage", syncOtherTab);
-  refreshQueue();
   var byId = (id) => document.getElementById(id);
   var deletion = byId("delete-channel");
   var list = byId("channel-list");
@@ -1192,10 +1409,7 @@ footer a {
     byId("channels").setAttribute("aria-pressed", String(open));
     byId("queue").hidden = open;
     byId("favorites").hidden = !open;
-    document.querySelector("h1").textContent = open ? "Favorite channels" : "Save for later";
-    input.placeholder = open ? "Paste a YouTube channel link" : "Paste a link";
-    input.setAttribute("aria-label", open ? "YouTube channel URL" : "Web address");
-    byId("action").textContent = open ? "Add channel" : "Add link";
+    updateEntryLabels(open);
     clearTimeout(noticeTimer);
     notice.replaceChildren();
     if (open) {
@@ -1244,11 +1458,11 @@ footer a {
     item.category = category;
     const existing = channels.find((c) => channelKey(c.url) === channelKey(item.url));
     if (existing) {
-      return showNotice("Already in " + categoryOf(existing));
+      return showNotice(t("Already in %s", t(categoryOf(existing))));
     }
     if (saveChannels([item, ...channels])) {
       input.value = "";
-      showNotice("Saved to " + category);
+      showNotice(t("Saved to %s", t(category)));
     }
   }
   var refreshed = /* @__PURE__ */ new Set();
@@ -1324,11 +1538,11 @@ footer a {
     const details = document.createElement("div");
     const move = document.createElement("button");
     const destination2 = category === "Work" ? "Fun" : "Work";
-    move.textContent = "Move to " + destination2;
-    move.setAttribute("aria-label", "Move " + item.name + " to " + destination2);
+    move.textContent = t("Move to %s", t(destination2));
+    move.setAttribute("aria-label", t("Move %s to %s", item.name, t(destination2)));
     move.onclick = () => {
       const next = [{ ...item, category: destination2 }, ...channels.filter((c) => c !== item)];
-      if (saveChannels(next)) showNotice("Moved to " + destination2);
+      if (saveChannels(next)) showNotice(t("Moved to %s", t(destination2)));
     };
     details.append(link, move);
     row.append(details);
@@ -1336,7 +1550,7 @@ footer a {
       const button = document.createElement("button");
       const target = index + delta;
       button.textContent = delta < 0 ? "\u2191" : "\u2193";
-      button.title = "Move " + item.name + (delta < 0 ? " up" : " down");
+      button.title = t(delta < 0 ? "Move %s up" : "Move %s down", item.name);
       button.setAttribute("aria-label", button.title);
       button.disabled = !visible[target];
       button.onclick = () => {
@@ -1354,11 +1568,11 @@ footer a {
     }
     const remove = document.createElement("button");
     remove.append(clearButton.querySelector("svg").cloneNode(true));
-    remove.title = "Remove " + item.name;
+    remove.title = t("Remove %s", item.name);
     remove.setAttribute("aria-label", remove.title);
     remove.onclick = () => {
       pendingUrl = item.url;
-      deletion.querySelector("p").textContent = "Remove " + item.name + " from your favorites?";
+      deletion.querySelector("p").textContent = t("Remove %s from your favorites?", item.name);
       deletion.showModal();
     };
     row.append(remove);
@@ -1398,7 +1612,7 @@ footer a {
       const first = next[channels.length];
       if (saveChannels(next)) {
         if (!next.some((item) => categoryOf(item) === category)) selectCategory(first.category);
-        showNotice("Added " + added + " \xB7 Skipped " + skipped + " duplicates");
+        showNotice(t("Added %s \xB7 Skipped %s duplicates", added, skipped));
       }
     } catch (e) {
       showNotice("Invalid channel file. No channels imported.");
@@ -1446,6 +1660,20 @@ footer a {
     wipeDialog.close();
     if (saveChannels([])) showNotice("Work and Fun cleared");
   };
+  function updateEntryLabels(open) {
+    document.querySelector("h1").textContent = t(open ? "Favorite channels" : "Save for later");
+    input.placeholder = t(open ? "Paste a YouTube channel link" : "Paste a link");
+    input.setAttribute("aria-label", t(open ? "YouTube channel URL" : "Web address"));
+    byId("action").textContent = t(open ? "Add channel" : "Add link");
+  }
+  if (isAndroidApp) window.laterMessage = (message) => showNotice(message);
+  setupPreferences(() => {
+    updateEntryLabels(channelsVisible);
+    byId("copy-result").textContent = "";
+    notice.replaceChildren();
+    if (channelsVisible) loadChannels();
+    else refreshQueue();
+  });
 })();
 </script>
   </body>

@@ -185,6 +185,31 @@ def exercise(browser, android, width):
         assert len(saved) == len(defaults["work"]) + len(defaults["fun"])
         for category in ("Work", "Fun"):
             assert [c["url"] for c in saved if c["category"] == category] == defaults[category.lower()]
+    # Switch in place without losing the active list, draft, or stored categories.
+    field.fill("@Draft")
+    page.locator("#theme").tap()
+    page.locator("#language").tap()
+    expect(page.locator("html")).to_have_attribute("lang", "es")
+    expect(page.locator("body")).to_have_css("background-color", "rgb(22, 24, 22)")
+    expect(page.locator("#work")).to_have_text("Trabajo")
+    expect(page.locator("#fun")).to_have_text("Ocio")
+    expect(page.locator("#action")).to_have_text("Añadir canal")
+    expect(field).to_have_value("@Draft")
+    expect(rows.first.locator("div button")).to_have_text("Mover a Ocio")
+    page.locator("#wipe").tap()
+    expect(page.locator("#wipe-title")).to_have_text("¿Borrar todos los canales?")
+    page.locator("#cancel-wipe").tap()
+    assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+    page.unroute_all()
+    page.route("**/*", serve)
+    page.reload()
+    expect(page.locator("#later")).to_have_text("Ver más tarde")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    page.locator("#language").tap()
+    page.locator("#theme").tap()
+    expect(page.locator("#later")).to_have_text("Watch later")
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    assert json.loads(page.evaluate("localStorage.getItem('later.channels.v1')")) == saved
     assert not errors, errors
     context.close()
 

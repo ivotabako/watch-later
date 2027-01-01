@@ -1,3 +1,4 @@
+import { setupPreferences, t } from "./preferences.js";
 import defaults from "../defaults/channels.json";
 import { exportChannels, mergeChannels } from "./transfer.js";
 import { CHANNEL_KEY, parseChannel, channelKey } from "./channel.js";
@@ -22,10 +23,10 @@ let noticeTimer;
 
 function showNotice(message, undo) {
   clearTimeout(noticeTimer);
-  notice.textContent = message;
+  notice.textContent = t(message);
   if (undo) {
     const button = document.createElement("button");
-    button.textContent = "Undo";
+    button.textContent = t("Undo");
     button.addEventListener("click", undo);
     notice.append(button);
   }
@@ -48,11 +49,12 @@ function createCard(item) {
     host.textContent = new URL(url).host + " ↗";
     address.replaceChildren(host, document.createTextNode(url));
   } else {
+    card.querySelector("img").alt = t("Watch on YouTube");
     card.querySelector("img").src = thumbnailUrl(item);
   }
 
   const remove = card.querySelector("button");
-  remove.title = "Remove " + linkKey(item);
+  remove.title = t("Remove %s", linkKey(item));
   remove.setAttribute("aria-label", remove.title);
   remove.addEventListener("click", () => {
     commit(removeLink(items, linkKey(item)), "Link removed", { allowUndo: true });
@@ -74,7 +76,7 @@ function refreshQueue() {
     form.querySelector("[type=submit]").disabled = true;
     clearButton.disabled = true;
     grid.replaceChildren();
-    notice.textContent = "Cannot read this queue. Check browser storage.";
+    notice.textContent = t("Cannot read this queue. Check browser storage.");
     return;
   }
   form.querySelector("[type=submit]").disabled = false;
@@ -172,7 +174,6 @@ document.querySelector("#confirmClear").addEventListener("click", () => {
   commit([], "Queue cleared", { allowUndo: true });
 });
 window.addEventListener("storage", syncOtherTab);
-refreshQueue();
 
 const byId = id => document.getElementById(id);
 const deletion = byId("delete-channel");
@@ -202,10 +203,7 @@ function switchView(open) {
   byId("channels").setAttribute("aria-pressed", String(open));
   byId("queue").hidden = open;
   byId("favorites").hidden = !open;
-  document.querySelector("h1").textContent = open ? "Favorite channels" : "Save for later";
-  input.placeholder = open ? "Paste a YouTube channel link" : "Paste a link";
-  input.setAttribute("aria-label", open ? "YouTube channel URL" : "Web address");
-  byId("action").textContent = open ? "Add channel" : "Add link";
+  updateEntryLabels(open);
   clearTimeout(noticeTimer);
   notice.replaceChildren();
   if (open) {
@@ -253,11 +251,11 @@ function addChannel() {
   item.category = category;
   const existing = channels.find(c => channelKey(c.url) === channelKey(item.url));
   if (existing) {
-    return showNotice("Already in " + categoryOf(existing));
+    return showNotice(t("Already in %s", t(categoryOf(existing))));
   }
   if (saveChannels([item, ...channels])) {
     input.value = "";
-    showNotice("Saved to " + category);
+    showNotice(t("Saved to %s", t(category)));
 
   }
 }
@@ -337,11 +335,11 @@ function channelRow(item, index, visible) {
   const details = document.createElement("div");
   const move = document.createElement("button");
   const destination = category === "Work" ? "Fun" : "Work";
-  move.textContent = "Move to " + destination;
-  move.setAttribute("aria-label", "Move " + item.name + " to " + destination);
+  move.textContent = t("Move to %s", t(destination));
+  move.setAttribute("aria-label", t("Move %s to %s", item.name, t(destination)));
   move.onclick = () => {
     const next = [{ ...item, category: destination }, ...channels.filter(c => c !== item)];
-    if (saveChannels(next)) showNotice("Moved to " + destination);
+    if (saveChannels(next)) showNotice(t("Moved to %s", t(destination)));
   };
   details.append(link, move);
   row.append(details);
@@ -349,7 +347,7 @@ function channelRow(item, index, visible) {
     const button = document.createElement("button");
     const target = index + delta;
     button.textContent = delta < 0 ? "↑" : "↓";
-    button.title = "Move " + item.name + (delta < 0 ? " up" : " down");
+    button.title = t(delta < 0 ? "Move %s up" : "Move %s down", item.name);
     button.setAttribute("aria-label", button.title);
     button.disabled = !visible[target];
     button.onclick = () => {
@@ -367,11 +365,11 @@ function channelRow(item, index, visible) {
   }
   const remove = document.createElement("button");
   remove.append(clearButton.querySelector("svg").cloneNode(true));
-  remove.title = "Remove " + item.name;
+  remove.title = t("Remove %s", item.name);
   remove.setAttribute("aria-label", remove.title);
   remove.onclick = () => {
     pendingUrl = item.url;
-    deletion.querySelector("p").textContent = "Remove " + item.name + " from your favorites?";
+    deletion.querySelector("p").textContent = t("Remove %s from your favorites?", item.name);
     deletion.showModal();
   };
   row.append(remove);
@@ -415,7 +413,7 @@ function importLists(file) {
     const first = next[channels.length];
     if (saveChannels(next)) {
       if (!next.some(item => categoryOf(item) === category)) selectCategory(first.category);
-      showNotice("Added " + added + " · Skipped " + skipped + " duplicates");
+      showNotice(t("Added %s · Skipped %s duplicates", added, skipped));
     }
   } catch {
     showNotice("Invalid channel file. No channels imported.");
@@ -466,3 +464,19 @@ byId("confirm-wipe").onclick = () => {
   wipeDialog.close();
   if (saveChannels([])) showNotice("Work and Fun cleared");
 };
+
+function updateEntryLabels(open) {
+  document.querySelector("h1").textContent = t(open ? "Favorite channels" : "Save for later");
+  input.placeholder = t(open ? "Paste a YouTube channel link" : "Paste a link");
+  input.setAttribute("aria-label", t(open ? "YouTube channel URL" : "Web address"));
+  byId("action").textContent = t(open ? "Add channel" : "Add link");
+}
+
+if (isAndroidApp) window.laterMessage = message => showNotice(message);
+setupPreferences(() => {
+  updateEntryLabels(channelsVisible);
+  byId("copy-result").textContent = "";
+  notice.replaceChildren();
+  if (channelsVisible) loadChannels();
+  else refreshQueue();
+});

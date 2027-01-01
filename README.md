@@ -7,6 +7,13 @@ an external Android app. Each installation has its own queue. Clearing
 site or app data removes that copy. The APK includes the UI and works without
 GitHub Pages. Thumbnail requests go to YouTube and playback opens externally.
 
+## Appearance and language
+
+Use the moon or sun in the header to change themes. Select ES for Spanish
+or EN for English. A new installation starts in light mode and English.
+Each preference is saved locally. Switching languages keeps channel handles,
+URLs, list membership and exported JSON unchanged.
+
 ## Favorite channels
 
 Open Channels, choose Work or Fun, then paste a YouTube channel URL or @handle.
@@ -109,6 +116,6 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256: `e9e00ae9bd2a9ec915833cecc30f819e609a8c8cff675d4b4f99fac6d22218d2`
+APK SHA-256 (published Android 1.9): `e9e00ae9bd2a9ec915833cecc30f819e609a8c8cff675d4b4f99fac6d22218d2`
 
 Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`
