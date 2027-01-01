@@ -1,5 +1,7 @@
 # Later
 
+**Android 1.10 uses a new signing key.** If you have 1.9 or earlier, export your channels and save your Watch later links separately before uninstalling. Uninstalling clears local data. Install 1.10 fresh and import your JSON file. Keep this new installation for future updates signed with the same key.
+
 [Open Later](https://ivotabako.github.io/watch-later/) · [Download Android](https://ivotabako.github.io/watch-later/Later.apk)
 
 Later saves HTTP and HTTPS links. Click a link to open a new browser tab or
@@ -116,6 +118,8 @@ through the environment. Never commit signing material.
 4. Publish the source and APK together on main. Existing Android installations
    need a manual install of the new APK to receive changes.
 
-APK SHA-256 (published Android 1.9): `e9e00ae9bd2a9ec915833cecc30f819e609a8c8cff675d4b4f99fac6d22218d2`
+APK SHA-256 (Android 1.10): `bc4e3ef698db7c14cfff3f54f8c185ee6bd1f55131d4661e0f83fc51631b0199`
 
-Certificate SHA-256: `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`
+Certificate SHA-256 (1.10 onward): `e9f1b7f86e51af15322c13367616265a4b678859fc50c2fec79410fea3b7a147`
+
+Previous certificate SHA-256 (through 1.9): `384886b80f0dfc476a016f7bc3e8acb6e51c4bfd8d138e731a910dcd8bc91a64`
