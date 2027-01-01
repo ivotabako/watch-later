@@ -497,3 +497,22 @@ footer a {
 .avatar img { position: absolute; inset: 0; }
 #channel-list button { width: 42px; height: 44px; font-size: 20px; }
 #channel-list button:last-child { color: #a43828; }
+
+#categories { margin: 0 0 18px; width: 100%; }
+#categories button { flex: 1; }
+#categories [aria-pressed=true] { background: var(--ink); color: white; }
+#channel-list li > div { flex: 1; min-width: 0; }
+#channel-list li > div button {
+  width: auto;
+  height: 34px;
+  margin: -4px 0 -6px 50px;
+  font-size: 13px;
+  color: #56574e;
+  padding: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 390px) {
+  #channel-list li > button { width: 36px; }
+  #channel-list li > div button { margin-left: 0; }
+}

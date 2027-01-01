@@ -20,8 +20,11 @@ final class ChannelProfile {
     }
 
     private static String property(String head, String key) {
-        Matcher match = Pattern.compile("<meta\\s+property=\"og:" + key
-                + "\"\\s+content=\"([^\"]+)\"").matcher(head);
+        // YouTube varies attribute order and can use itemprop instead of Open Graph.
+        String field = "image".equals(key) ? "image" : "name";
+        Matcher match = Pattern.compile("<meta\\b(?=[^>]*(?:property=[\"']og:" + key
+                + "[\"']|itemprop=[\"']" + field + "[\"']))[^>]*?content=[\"']([^\"']+)[\"']",
+                Pattern.CASE_INSENSITIVE).matcher(head);
         return match.find() ? Html.fromHtml(match.group(1), Html.FROM_HTML_MODE_LEGACY).toString() : "";
     }
 
@@ -31,6 +34,7 @@ final class ChannelProfile {
         try {
             if (isChannel(url)) {
                 connection = (HttpURLConnection) new URL(Uri.encode(url, ":/@")).openConnection();
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36");
                 connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(5000);
                 connection.setReadTimeout(5000);
