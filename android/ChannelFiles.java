@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
-import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -51,7 +50,11 @@ public final class ChannelFiles {
 
     private void message(String text) {
         activity.runOnUiThread(new Runnable() {
-            public void run() { Toast.makeText(activity, text, Toast.LENGTH_LONG).show(); }
+            public void run() {
+                if (LocalContentClient.HOME.equals(browser.getUrl())) {
+                    browser.evaluateJavascript("window.laterMessage(" + JSONObject.quote(text) + ")", null);
+                }
+            }
         });
     }
 

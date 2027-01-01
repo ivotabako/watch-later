@@ -1,3 +1,4 @@
+import { t } from "./preferences.js";
 // Some Android WebViews lack the asynchronous clipboard API. Keep the
 // selection-based copy inside the tap event so it retains user activation.
 function copySelection(url) {
@@ -40,7 +41,7 @@ export function setupSharing(isAndroidApp) {
         copied = copySelection(url);
       }
     }
-    result.textContent = copied ? "Link copied!" : "Press and hold the link to copy it.";
+    result.textContent = t(copied ? "Link copied!" : "Press and hold the link to copy it.");
     timer = setTimeout(() => {
       result.textContent = "";
     }, 4000);
