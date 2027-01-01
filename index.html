@@ -186,7 +186,7 @@ h2 {
   margin: 0;
 }
 
-#count {
+#total, #count {
   background: #eae9e2;
   font-size: 14px;
   padding: 4px 9px;
@@ -470,6 +470,42 @@ footer a {
     width: 168px;
   }
 }
+
+.switch {
+  display: flex;
+  width: fit-content;
+  margin: 24px auto 0;
+  background: #eae9e1;
+  border-radius: 14px;
+  padding: 4px;
+}
+.switch button { min-width: 120px; min-height: 44px; font-size: 15px; }
+.switch [aria-pressed=true] { background: var(--accent); box-shadow: 0 1px 3px #30290022; }
+.switch + h1 { margin-top: 24px; }
+#channel-list { list-style: none; padding: 0; }
+#channel-list li, #channel-list a {
+  display: flex;
+  align-items: center;
+}
+#channel-list li {
+  background: white;
+  padding: 10px 6px 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+#channel-list a { flex: 1; min-width: 0; gap: 12px; font-weight: 650; }
+#channel-list a, #delete-channel p { overflow-wrap: anywhere; }
+.avatar, .avatar img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffedb3;
+}
+.avatar { display: grid; place-items: center; flex: none; position: relative; }
+.avatar img { position: absolute; inset: 0; }
+#channel-list button { width: 42px; height: 44px; font-size: 20px; }
+#channel-list button:last-child { color: #a43828; }
 </style>
   </head>
   <body>
@@ -512,6 +548,10 @@ footer a {
       </a>
     </header>
     <main>
+      <div class="switch" role="group" aria-label="View">
+        <button id="later" aria-pressed="true">Watch later</button>
+        <button id="channels" aria-pressed="false">Channels</button>
+      </div>
       <h1>Save for later</h1>
       <form id="add-link">
         <div class="link-entry">
@@ -541,9 +581,10 @@ footer a {
         </div>
         <button type="submit" class="primary">
           <span class="plus">+</span>
-          Add link
+          <span id="action">Add link</span>
         </button>
       </form>
+      <section id="queue">
       <div class="row">
         <h2>
           Your queue
@@ -595,6 +636,12 @@ footer a {
         <p>Paste a link to a video, article or document above.</p>
       </section>
       <div id="items"></div>
+      </section>
+      <section id="favorites" hidden>
+        <div class="row"><h2>My channels <b id="total"></b></h2></div>
+        <p id="hint">Paste a YouTube channel link like youtube.com/@TED to get started.</p>
+        <ol id="channel-list"></ol>
+      </section>
       <footer>
         <div data-web-only>
           <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
@@ -632,7 +679,7 @@ footer a {
         </section>
         <p class="copyright">
           © Ivaylo Tabakov · All rights reserved
-          <span class="release">v1.5</span>
+          <span class="release">v1.6</span>
         </p>
       </footer>
     </main>
@@ -645,6 +692,14 @@ footer a {
       <div>
         <button id="cancel">Cancel</button>
         <button class="primary" id="confirmClear">Clear all</button>
+      </div>
+    </dialog>
+    <dialog id="delete-channel" aria-labelledby="delete-title">
+      <h2 id="delete-title">Remove channel?</h2>
+      <p></p>
+      <div>
+        <button id="keep" autofocus>Cancel</button>
+        <button class="primary" id="remove-channel">Remove</button>
       </div>
     </dialog>
     <div id="notice" role="status"></div>
@@ -673,6 +728,30 @@ footer a {
     </template>
     <script>
 (() => {
+  // src/channel.js
+  var CHANNEL_KEY = "later.channels.v1";
+  function parseChannel(value) {
+    try {
+      let text = value.trim();
+      if (text.startsWith("@")) text = "youtube.com/" + text;
+      const url = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text);
+      if (!/^(www\.|m\.)?youtube\.com$/.test(url.host) || url.username || url.password) return null;
+      const path = decodeURIComponent(url.pathname);
+      const match = path.match(/^\/(@[^/]+|(?:channel|user|c)\/[^/]+)(?:\/(?:videos|shorts|featured|streams|playlists|community|about|live|podcasts|releases|posts))?\/?$/u);
+      if (!match) return null;
+      const id = match[1];
+      const name = id.split("/").pop();
+      if (!/^@?[\p{L}\p{M}\p{N}_.·-]+$/u.test(name)) return null;
+      if (id.startsWith("channel/") && !/^UC[\w-]{22}$/.test(name)) return null;
+      return { url: "https://www.youtube.com/" + id, name };
+    } catch (e) {
+      return null;
+    }
+  }
+  function channelKey(url) {
+    return url.includes("/channel/") ? url : url.toLowerCase();
+  }
+
   // src/share.js
   function copySelection(url) {
     const field = document.createElement("textarea");
@@ -894,6 +973,7 @@ footer a {
   }
   function addLink(event) {
     event.preventDefault();
+    if (channelsVisible) return addChannel();
     const item = parseLink(input.value);
     if (!item) {
       showNotice("Enter a valid web address.");
@@ -924,7 +1004,7 @@ footer a {
   }
   function pasteAnywhere(event) {
     var _a2;
-    if (event.target === input || confirmation.open) return;
+    if (event.target === input || document.querySelector("dialog[open]")) return;
     const text = (_a2 = event.clipboardData) == null ? void 0 : _a2.getData("text/plain");
     if (!text) return;
     event.preventDefault();
@@ -932,6 +1012,7 @@ footer a {
     input.focus();
   }
   function syncOtherTab(event) {
+    if (channelsVisible) return;
     if (event.key !== null && event.key !== QUEUE_KEY) return;
     confirmation.close();
     clearTimeout(noticeTimer);
@@ -957,6 +1038,168 @@ footer a {
   });
   window.addEventListener("storage", syncOtherTab);
   refreshQueue();
+  var byId = (id) => document.getElementById(id);
+  var deletion = byId("delete-channel");
+  var list = byId("channel-list");
+  var channelsVisible = false;
+  var channels = [];
+  var pendingUrl;
+  var draft = "";
+  function switchView(open) {
+    if (channelsVisible === open) return;
+    channelsVisible = open;
+    [draft, input.value] = [input.value, draft];
+    byId("later").setAttribute("aria-pressed", String(!open));
+    byId("channels").setAttribute("aria-pressed", String(open));
+    byId("queue").hidden = open;
+    byId("favorites").hidden = !open;
+    document.querySelector("h1").textContent = open ? "Favorite channels" : "Save for later";
+    input.placeholder = open ? "Paste a YouTube channel link" : "Paste a link";
+    input.setAttribute("aria-label", open ? "YouTube channel URL" : "Web address");
+    byId("action").textContent = open ? "Add channel" : "Add link";
+    clearTimeout(noticeTimer);
+    notice.replaceChildren();
+    if (open) {
+      loadChannels();
+      if (isAndroidApp) {
+        for (const item of channels) {
+          if (item.image === void 0) lookup(item.url);
+        }
+      }
+    } else refreshQueue();
+  }
+  function loadChannels() {
+    var _a2;
+    try {
+      const saved = JSON.parse((_a2 = localStorage.getItem(CHANNEL_KEY)) != null ? _a2 : "[]");
+      if (!saved.every((c) => {
+        var _a3;
+        return c.url && ((_a3 = parseChannel(c.url)) == null ? void 0 : _a3.url) === c.url && typeof c.name === "string";
+      })) {
+        throw new Error("Invalid channel");
+      }
+      channels = saved;
+      form.querySelector("[type=submit]").disabled = false;
+      renderChannels();
+    } catch (e) {
+      form.querySelector("[type=submit]").disabled = true;
+      channels = [];
+      list.replaceChildren();
+      byId("total").textContent = "";
+      showNotice("Cannot read channels. Check browser storage.");
+    }
+  }
+  function saveChannels(next) {
+    try {
+      localStorage.setItem(CHANNEL_KEY, JSON.stringify(next));
+    } catch (e) {
+      showNotice("Could not save channels. Check browser storage.");
+      return false;
+    }
+    channels = next;
+    renderChannels();
+    return true;
+  }
+  function addChannel() {
+    const item = parseChannel(input.value);
+    if (!item) return showNotice("Enter a channel link like youtube.com/@TED.");
+    if (channels.some((c) => channelKey(c.url) === channelKey(item.url))) {
+      return showNotice("Already in your channels");
+    }
+    if (saveChannels([item, ...channels])) {
+      input.value = "";
+      showNotice("Channel saved");
+      if (isAndroidApp) lookup(item.url);
+    }
+  }
+  var lookingUp = /* @__PURE__ */ new Set();
+  async function lookup(url) {
+    var _a2;
+    if (lookingUp.has(url)) return;
+    lookingUp.add(url);
+    try {
+      const response = await fetch("/profile?url=" + encodeURIComponent(url));
+      const { name, image } = await response.json();
+      if (!name || !channelsVisible) return;
+      const current = JSON.parse((_a2 = localStorage.getItem(CHANNEL_KEY)) != null ? _a2 : "[]");
+      if (current.some((c) => c.url === url)) {
+        saveChannels(current.map((c) => c.url === url ? { url, name, image } : c));
+      }
+    } catch (e) {
+    } finally {
+      lookingUp.delete(url);
+    }
+  }
+  function channelRow(item, index) {
+    const row = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = item.url;
+    if (!isAndroidApp) {
+      link.target = "_blank";
+      link.rel = "noopener";
+    }
+    const avatar = document.createElement("span");
+    avatar.className = "avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = item.name.replace(/^@/, "").slice(0, 1).toUpperCase();
+    if (/^https:\/\/(yt3\.ggpht\.com|yt3\.googleusercontent\.com)\//.test(item.image)) {
+      const img = new Image();
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.onerror = () => img.remove();
+      img.src = item.image;
+      avatar.append(img);
+    }
+    link.append(avatar, item.name);
+    row.append(link);
+    for (const delta of [-1, 1]) {
+      const button = document.createElement("button");
+      const target = index + delta;
+      button.textContent = delta < 0 ? "\u2191" : "\u2193";
+      button.title = "Move " + item.name + (delta < 0 ? " up" : " down");
+      button.setAttribute("aria-label", button.title);
+      button.disabled = !channels[target];
+      button.onclick = () => {
+        const next = channels.slice();
+        [next[index], next[target]] = [next[target], next[index]];
+        if (saveChannels(next)) {
+          const moved = list.children[target];
+          const control = moved.children[delta < 0 ? 1 : 2];
+          (control.disabled ? moved.querySelector("button:enabled") : control).focus();
+        }
+      };
+      row.append(button);
+    }
+    const remove = document.createElement("button");
+    remove.append(clearButton.querySelector("svg").cloneNode(true));
+    remove.title = "Remove " + item.name;
+    remove.setAttribute("aria-label", remove.title);
+    remove.onclick = () => {
+      pendingUrl = item.url;
+      deletion.querySelector("p").textContent = "Remove " + item.name + " from your favorites?";
+      deletion.showModal();
+    };
+    row.append(remove);
+    return row;
+  }
+  function renderChannels() {
+    byId("total").textContent = channels.length;
+    byId("hint").hidden = channels.length > 0;
+    list.replaceChildren(...channels.map(channelRow));
+  }
+  byId("keep").onclick = () => deletion.close();
+  byId("remove-channel").onclick = () => {
+    deletion.close();
+    if (saveChannels(channels.filter((c) => c.url !== pendingUrl))) showNotice("Channel removed");
+  };
+  byId("later").onclick = () => switchView(false);
+  byId("channels").onclick = () => switchView(true);
+  window.addEventListener("storage", (event) => {
+    if (channelsVisible && (event.key === null || event.key === CHANNEL_KEY)) {
+      deletion.close();
+      loadChannels();
+    }
+  });
 })();
 </script>
   </body>

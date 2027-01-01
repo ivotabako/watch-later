@@ -47,6 +47,10 @@
       </a>
     </header>
     <main>
+      <div class="switch" role="group" aria-label="View">
+        <button id="later" aria-pressed="true">Watch later</button>
+        <button id="channels" aria-pressed="false">Channels</button>
+      </div>
       <h1>Save for later</h1>
       <form id="add-link">
         <div class="link-entry">
@@ -76,9 +80,10 @@
         </div>
         <button type="submit" class="primary">
           <span class="plus">+</span>
-          Add link
+          <span id="action">Add link</span>
         </button>
       </form>
+      <section id="queue">
       <div class="row">
         <h2>
           Your queue
@@ -130,6 +135,12 @@
         <p>Paste a link to a video, article or document above.</p>
       </section>
       <div id="items"></div>
+      </section>
+      <section id="favorites" hidden>
+        <div class="row"><h2>My channels <b id="total"></b></h2></div>
+        <p id="hint">Paste a YouTube channel link like youtube.com/@TED to get started.</p>
+        <ol id="channel-list"></ol>
+      </section>
       <footer>
         <div data-web-only>
           <a href="./Later.apk" download="Later.apk">Download Later for Android ↓</a>
@@ -180,6 +191,14 @@
       <div>
         <button id="cancel">Cancel</button>
         <button class="primary" id="confirmClear">Clear all</button>
+      </div>
+    </dialog>
+    <dialog id="delete-channel" aria-labelledby="delete-title">
+      <h2 id="delete-title">Remove channel?</h2>
+      <p></p>
+      <div>
+        <button id="keep" autofocus>Cancel</button>
+        <button class="primary" id="remove-channel">Remove</button>
       </div>
     </dialog>
     <div id="notice" role="status"></div>

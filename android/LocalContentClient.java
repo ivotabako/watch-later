@@ -33,8 +33,13 @@ final class LocalContentClient extends WebViewClient {
         }
 
 
+        if (!request.isForMainFrame() && url.startsWith(ORIGIN + "/profile?")) {
+            return ChannelProfile.fetch(uri.getQueryParameter("url"));
+        }
         if (!request.isForMainFrame() && "https".equals(uri.getScheme())
-                && "i.ytimg.com".equals(uri.getHost())) {
+                && ("i.ytimg.com".equals(uri.getHost())
+                    || "yt3.ggpht.com".equals(uri.getHost())
+                    || "yt3.googleusercontent.com".equals(uri.getHost()))) {
             return null; // Only thumbnails may use the network inside the WebView.
         }
         return blocked();
@@ -60,6 +65,15 @@ final class LocalContentClient extends WebViewClient {
 
         boolean webLink = "https".equals(uri.getScheme()) || "http".equals(uri.getScheme());
         if (request.isForMainFrame() && webLink && uri.getHost() != null) {
+            if (ChannelProfile.isChannel(uri.toString())) {
+                try {
+                    activity.startActivity(new Intent(Intent.ACTION_VIEW, uri)
+                            .setPackage("com.google.android.youtube"));
+                    return true;
+                } catch (ActivityNotFoundException missing) {
+                    // Fall back to the default web handler.
+                }
+            }
             try {
                 activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
             } catch (ActivityNotFoundException missing) {

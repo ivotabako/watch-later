@@ -177,7 +177,7 @@ h2 {
   margin: 0;
 }
 
-#count {
+#total, #count {
   background: #eae9e2;
   font-size: 14px;
   padding: 4px 9px;
@@ -461,3 +461,39 @@ footer a {
     width: 168px;
   }
 }
+
+.switch {
+  display: flex;
+  width: fit-content;
+  margin: 24px auto 0;
+  background: #eae9e1;
+  border-radius: 14px;
+  padding: 4px;
+}
+.switch button { min-width: 120px; min-height: 44px; font-size: 15px; }
+.switch [aria-pressed=true] { background: var(--accent); box-shadow: 0 1px 3px #30290022; }
+.switch + h1 { margin-top: 24px; }
+#channel-list { list-style: none; padding: 0; }
+#channel-list li, #channel-list a {
+  display: flex;
+  align-items: center;
+}
+#channel-list li {
+  background: white;
+  padding: 10px 6px 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+#channel-list a { flex: 1; min-width: 0; gap: 12px; font-weight: 650; }
+#channel-list a, #delete-channel p { overflow-wrap: anywhere; }
+.avatar, .avatar img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffedb3;
+}
+.avatar { display: grid; place-items: center; flex: none; position: relative; }
+.avatar img { position: absolute; inset: 0; }
+#channel-list button { width: 42px; height: 44px; font-size: 20px; }
+#channel-list button:last-child { color: #a43828; }
